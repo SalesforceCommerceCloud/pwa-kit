@@ -40,6 +40,17 @@ basket from Commerce API, which validates inventory, pricing and basket rules.
 When available, catalog data supplies variant labels and images. Payable amounts
 come from the basket.
 
+Commerce API can retain a recognized coupon without discounting the basket.
+The adapter reports an applied coupon only when the live basket contains a new
+coupon item with status `applied` or `adhoc`. An ineligible or already-present
+code returns a message and leaves the field available for another attempt. The
+shared basket still reflects any coupon Commerce API retained.
+
+The widget shows item discounts in the merchandise prices and associates coupon
+codes with their discounted lines. It displays order coupons, automatic order
+promotions and shipping discounts separately. The total and the tax mode come
+from Commerce API.
+
 The adapter updates the same customer-basket cache used by `useCurrentBasket`,
 the cart page and header count, then publishes through
 `CimulateMessaging.eventHandlers.cart.update`. Storefront basket-cache changes,
@@ -81,8 +92,8 @@ session setup. This implementation does not accept cross-origin cart messages.
 
 ## Checkout
 
-The built-in direct cart links to standard storefront checkout. Merchants who
-want express payment in Shopper Agent can build an integration using the
+The built-in direct cart links to standard storefront checkout. Apple Pay and
+Google Pay in Shopper Agent are merchant-provider integrations using the
 [existing PWA Kit provider framework](https://developer.salesforce.com/docs/commerce/commerce-api/guide/express-checkout.html).
 
 ## SFRA parity and validation checklist
@@ -97,14 +108,34 @@ Based on [SFRA PR #135](https://github.com/SalesforceCommerceCloud/plugin_commer
 - [x] Shopper-change invalidation and View Cart recovery after uncertain writes.
 - [x] Optional iframe configuration and same-origin cart-changed signal.
 - [x] Standard storefront checkout link.
-- [ ] Real sandbox storefront/agent end-to-end validation with widget 1.58.1+.
+- [x] Local storefront and live sandbox agent validation with the companion widget build.
+- [ ] Update the `cc_cdnVersion` example when the companion widget build is published.
 - [ ] Wallet parity is deferred to merchant payment providers.
+- [ ] Direct-add summary persistence after refresh is deferred.
 - [ ] Merchant cart iframe/Cart override and merchant-specific product flows.
 
-Automated tests cover direct add, each cart action, two-way sync, empty baskets,
-shopper changes, stale/late responses, and uncertain writes. These tests use
-fixtures. A separate browser fixture smoke test with the released **1.58.1** UMD
-verified View Cart, variant/line ids on quantity changes, removal and widget count
-updates. Product sets,
-configurable bundles, option-selection and bonus-product selection need existing
-storefront-specific UI, as in SFRA.
+Local browser validation used the `messaging.umd.js` build from
+[Cimulate PR #16989](https://github.com/cimulate-ai/cimulate/pull/16989), commit
+`390ac47234fce97869f1b64105e6165b16e66fa6` (package version **1.63.1**).
+It was served locally through `commerceClientScriptSourceUrl` in the test
+environment. The published `cc_cdnVersion` example remains on **1.58.1** until the
+companion build is available on the CDN.
+
+With a live sandbox basket, selecting the yellow tie and adding two made one
+basket add request and displayed one compact summary totaling **$59.98**.
+View Cart showed the selected variant and quantity. Checkout opened storefront
+checkout. A typed add request ran through the agent.
+
+With a Commerce API basket fixture in the browser, a recognized coupon returned
+HTTP 200 without a discount. The widget showed an error, kept the code
+editable, and accepted a replacement immediately. Resubmitting the applied code
+with different casing showed the duplicate-code message. The shirt showed
+**$55.00** crossed out, **$44.00** as the discounted price, and the coupon code.
+The **$50.00** order discount appeared once. With **$9.99** shipping and
+**$13.20** tax, the widget and storefront both totaled **$277.19**.
+
+Automated tests use baskets and API responses from fixtures. They cover
+direct cart actions, retained ineligible coupons and immediate retries, duplicate
+codes, item and order discount mapping, two-way sync, shopper changes, and
+uncertain writes. Product sets, configurable bundles, option selection and
+bonus-product selection use storefront-specific UI, as in SFRA.
