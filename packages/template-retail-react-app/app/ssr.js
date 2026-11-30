@@ -34,6 +34,8 @@ import logger from '@salesforce/pwa-kit-runtime/utils/logger-instance'
 import {registerTokenBridgeRoute} from './components/shopper-agent/token-bridge.js'
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import {getCommerceClientOverridesCspSources} from './utils/commerce-client-overrides.js'
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import {getLocalCommerceClientCspSources} from './utils/commerce-client-security.js'
 import {ShopperLogin, ShopperOrders, helpers} from 'commerce-sdk-isomorphic'
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import {getSiteByReference} from './utils/site-utils.js'
@@ -590,6 +592,7 @@ export async function passwordlessLoginCallbackHandler(req, res) {
 // For local dev, set localAllowCookies: true AND use HTTPS (pwa-kit-dev --https) so
 // the browser accepts the Secure cookie; plain-HTTP local runs cannot complete the flow.
 const cookieSecureFlag = ' Secure;'
+const localCommerceClientCspSources = getLocalCommerceClientCspSources(config.app.commerceAgent)
 
 const {handler} = runtime.createHandler(options, (app) => {
     app.use(express.json()) // To parse JSON payloads
@@ -612,6 +615,7 @@ const {handler} = runtime.createHandler(options, (app) => {
                         // Commerce Client messaging widget images
                         'cimulate.ai',
                         '*.cimulate.ai',
+                        ...localCommerceClientCspSources,
                         // Commerce Client image upload (cc_enableImageUpload): the widget
                         // renders images locally only — never from an external host. The
                         // pre-send preview uses a blob: URL (URL.createObjectURL) and the
@@ -626,6 +630,8 @@ const {handler} = runtime.createHandler(options, (app) => {
                         '*.cimulate.ai',
                         // Commerce Client bundle served from the SFCC static CDN
                         '*.sfcc-store-internal.net',
+                        // Locally served Commerce Client bundle in development only.
+                        ...localCommerceClientCspSources,
                         // Origin of the merchant-hosted Commerce Client component-override
                         // script, added only when cc_overridesUrl holds a valid HTTPS URL.
                         // Serving that script from a different host than the configured one
