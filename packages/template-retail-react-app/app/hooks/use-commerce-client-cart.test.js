@@ -222,7 +222,7 @@ it('storefront cache updates, confirmed agent events and same-origin iframe sign
     }
 })
 
-it('responds to get, quantity, removal and coupon actions without a competing cart push', async () => {
+it('responds to get, quantity and removal actions without a competing cart push', async () => {
     setup()
     await waitFor(() =>
         expect(update).toHaveBeenCalledWith(expect.objectContaining({id: 'basket'}))
@@ -242,8 +242,7 @@ it('responds to get, quantity, removal and coupon actions without a competing ca
             {action: 'remove', productId: 'variant', itemId: 'line'},
             'removeItemFromBasket',
             undefined
-        ],
-        [{action: 'coupon', code: ' SAVE '}, 'addCouponToBasket', {code: 'SAVE'}]
+        ]
     ]) {
         await act(async () =>
             expect(await action(request)).toMatchObject({ok: true, cart: {id: 'basket'}})
@@ -255,6 +254,60 @@ it('responds to get, quantity, removal and coupon actions without a competing ca
             ...(body ? {body} : {})
         })
     }
+})
+
+it('keeps a retained coupon in the shared basket and accepts an edited code immediately', async () => {
+    setup()
+    await waitFor(() =>
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({id: 'basket'}))
+    )
+    update.mockClear()
+    const parkedCoupon = {
+        code: 'shoes',
+        couponItemId: 'shoes-coupon',
+        statusCode: 'no_applicable_promotion',
+        valid: true
+    }
+    const appliedCoupon = {code: 'save', couponItemId: 'save-coupon', statusCode: 'applied'}
+    const retained = {...mockBasket(), couponItems: [parkedCoupon]}
+    const discounted = {...mockBasket(), orderTotal: 8, couponItems: [parkedCoupon, appliedCoupon]}
+    mockApi.shopperBasketsV2.addCouponToBasket
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(discounted)
+    mockApi.shopperBasketsV2.getBasket
+        .mockResolvedValueOnce(mockBasket())
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValue(discounted)
+
+    await act(async () =>
+        expect(await action({action: 'coupon', code: ' SHOES '})).toEqual({
+            ok: false,
+            error: expect.stringContaining('does not apply to your current basket')
+        })
+    )
+    expect(queryClient.getQueryData(mockCustomerKey(mockCustomerId)).baskets).toEqual([retained])
+
+    await act(async () =>
+        expect(await action({action: 'coupon', code: ' SAVE '})).toMatchObject({
+            ok: true,
+            cart: {total: 8, couponsApplied: [{code: 'save'}]}
+        })
+    )
+    expect(queryClient.getQueryData(mockCustomerKey(mockCustomerId)).baskets).toEqual([discounted])
+    await act(async () =>
+        expect(await action({action: 'coupon', code: 'sAvE'})).toEqual({
+            ok: false,
+            error: expect.stringContaining('already applied')
+        })
+    )
+    expect(mockApi.shopperBasketsV2.addCouponToBasket).toHaveBeenCalledTimes(2)
+    expect(mockApi.shopperBasketsV2.addCouponToBasket).toHaveBeenLastCalledWith({
+        parameters: {basketId: 'basket'},
+        headers: {Authorization: 'Bearer token'},
+        body: {code: 'SAVE'}
+    })
+    expect(update).not.toHaveBeenCalled()
 })
 
 it('does not publish an old shopper response into the new cache', async () => {
