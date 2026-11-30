@@ -40,6 +40,13 @@ const basket = (quantity = 1) => ({
         : []
 })
 const add = {action: 'add', productId: 'variant-blue-small', quantity: 3}
+const appliedCoupon = {code: 'save', couponItemId: 'coupon-save', statusCode: 'applied'}
+const ineligibleCoupon = {
+    code: 'shoes',
+    couponItemId: 'coupon-shoes',
+    statusCode: 'no_applicable_promotion',
+    valid: true
+}
 const setup = () => {
     let identity = 'shopper-a'
     const readBasket = jest.fn().mockResolvedValue(basket())
@@ -85,13 +92,74 @@ it('adds the selected variant and quantity once and returns an authoritative rea
 
 it.each([
     {action: 'quantity', itemId: 'line', productId: 'variant-blue-small', quantity: 2},
-    {action: 'remove', itemId: 'line', productId: 'variant-blue-small'},
-    {action: 'coupon', code: 'SAVE'}
+    {action: 'remove', itemId: 'line', productId: 'variant-blue-small'}
 ])('re-reads the basket after $action', async (request) => {
     const state = setup()
     expect(await state.adapter.action(request)).toMatchObject({ok: true})
     expect(state.writeBasket).toHaveBeenCalledWith(request, basket(), 'shopper-a')
     expect(state.readBasket).toHaveBeenCalledTimes(2)
+})
+
+it.each(['applied', 'adhoc'])(
+    'accepts a newly added %s coupon with a normalized code',
+    async (statusCode) => {
+        const state = setup()
+        const updated = {...basket(), couponItems: [{...appliedCoupon, statusCode}]}
+        state.readBasket.mockResolvedValueOnce(basket()).mockResolvedValueOnce(updated)
+        expect(await state.adapter.action({action: 'coupon', code: ' SAVE '})).toMatchObject({
+            ok: true,
+            cart: {couponsApplied: [{code: 'save', status: 'applied'}]}
+        })
+        expect(state.publish).toHaveBeenCalledWith(updated, 'shopper-a')
+    }
+)
+
+it('publishes a retained ineligible coupon from a successful API call and permits a retry', async () => {
+    const state = setup()
+    const retained = {...basket(), couponItems: [ineligibleCoupon]}
+    const discounted = {...basket(), couponItems: [ineligibleCoupon, appliedCoupon]}
+    state.readBasket
+        .mockResolvedValueOnce(basket())
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(discounted)
+    state.writeBasket.mockResolvedValueOnce(retained).mockResolvedValueOnce(discounted)
+
+    expect(await state.adapter.action({action: 'coupon', code: 'SHOES'})).toEqual({
+        ok: false,
+        error: expect.stringContaining('does not apply to your current basket')
+    })
+    expect(state.publish).toHaveBeenLastCalledWith(retained, 'shopper-a')
+    expect(await state.adapter.action({action: 'coupon', code: 'SAVE'})).toMatchObject({
+        ok: true,
+        cart: {couponsApplied: [{code: 'save'}]}
+    })
+    expect(state.writeBasket).toHaveBeenCalledTimes(2)
+})
+
+it.each([
+    {coupon: appliedCoupon, message: 'already applied'},
+    {coupon: ineligibleCoupon, message: 'does not apply to your current basket'}
+])('reports a $coupon.statusCode coupon already on the basket', async ({coupon, message}) => {
+    const state = setup()
+    const existing = {...basket(), couponItems: [coupon]}
+    state.readBasket.mockResolvedValue(existing)
+    expect(
+        await state.adapter.action({action: 'coupon', code: ` ${coupon.code.toUpperCase()} `})
+    ).toEqual({ok: false, error: expect.stringContaining(message)})
+    expect(state.writeBasket).not.toHaveBeenCalled()
+    expect(state.publish).toHaveBeenCalledWith(existing, 'shopper-a')
+})
+
+it('does not report success when the read contains a newly added but unrelated coupon', async () => {
+    const state = setup()
+    state.readBasket
+        .mockResolvedValueOnce(basket())
+        .mockResolvedValueOnce({...basket(), couponItems: [appliedCoupon]})
+    expect(await state.adapter.action({action: 'coupon', code: 'OTHER'})).toEqual({
+        ok: false,
+        error: expect.stringContaining('could not be applied')
+    })
 })
 
 it('View Cart reads live state without creating a basket or writing', async () => {
@@ -135,6 +203,10 @@ it.each([
     [422, 'This coupon code could not be applied']
 ])('leaves edits enabled after SCAPI rejects a write with %s', async (status, message) => {
     const state = setup()
+    state.readBasket
+        .mockResolvedValueOnce(basket())
+        .mockResolvedValueOnce(basket())
+        .mockResolvedValueOnce({...basket(), couponItems: [appliedCoupon]})
     state.writeBasket.mockRejectedValueOnce(scapiError(status))
     expect(await state.adapter.action({action: 'coupon', code: 'INVALID'})).toMatchObject({
         ok: false,
@@ -382,4 +454,109 @@ it('maps product images, selected variant labels, discounts and unformatted amou
             }
         ]
     })
+})
+
+it('counts the shirt coupon in its item price and the shoe coupon once at order level', () => {
+    const cart = mapBasketToWidgetCart({
+        currency: 'USD',
+        productItems: [
+            {
+                productId: 'shoes',
+                quantity: 2,
+                basePrice: 130,
+                price: 260,
+                priceAfterItemDiscount: 260,
+                priceAfterOrderDiscount: 210
+            },
+            {
+                productId: 'shirt',
+                quantity: 1,
+                basePrice: 55,
+                price: 55,
+                priceAfterItemDiscount: 44,
+                priceAfterOrderDiscount: 44,
+                priceAdjustments: [{couponCode: 'shirt20', price: -11, itemText: 'Shirt sale'}]
+            }
+        ],
+        couponItems: [
+            {code: 'SHIRT20', couponItemId: 'shirt-coupon', statusCode: 'applied'},
+            {code: 'SHOES50', couponItemId: 'shoe-coupon', statusCode: 'applied'}
+        ],
+        productSubTotal: 304,
+        productTotal: 254,
+        orderPriceAdjustments: [{couponCode: 'shoes50', price: -50}],
+        shippingTotal: 9.99,
+        taxTotal: 13.2,
+        taxation: 'net',
+        orderTotal: 277.19
+    })
+    expect(cart).toMatchObject({
+        items: [
+            {quantity: 2, itemSubtotal: 260, originalSubtotal: 260, coupons: []},
+            {
+                quantity: 1,
+                itemSubtotal: 44,
+                originalSubtotal: 55,
+                coupons: [{code: 'SHIRT20', id: 'shirt-coupon', status: 'applied'}],
+                promotions: []
+            }
+        ],
+        subtotal: 304,
+        couponsDiscount: 50,
+        promotionsDiscount: null,
+        shippingCost: 9.99,
+        shippingDiscount: null,
+        taxes: 13.2,
+        taxationMode: 'net',
+        total: 277.19
+    })
+})
+
+it('separates coupon-backed, automatic, and shipping adjustments in a gross-tax basket', () => {
+    expect(
+        mapBasketToWidgetCart({
+            productSubTotal: 100,
+            orderPriceAdjustments: [
+                {couponCode: 'SAVE', promotionId: 'coupon-promotion', price: -10},
+                {promotionId: 'automatic-promotion', price: -5}
+            ],
+            shippingItems: [
+                {priceAdjustments: [{promotionId: 'shipping-promotion', price: -3}]},
+                {priceAdjustments: [{couponCode: 'SHIP', price: -2}]}
+            ],
+            shippingTotal: 4.99,
+            taxTotal: 14,
+            taxation: 'gross',
+            orderTotal: 89.99
+        })
+    ).toMatchObject({
+        couponsDiscount: 10,
+        promotionsDiscount: 5,
+        promotions: ['automatic-promotion'],
+        shippingCost: 9.99,
+        shippingDiscount: 5,
+        shippingPromotions: ['shipping-promotion'],
+        taxes: 14,
+        taxationMode: 'gross',
+        total: 89.99
+    })
+})
+
+it('maps item adjustments when the discounted line amount and coupon item are omitted', () => {
+    expect(
+        mapBasketToWidgetCart({
+            productItems: [
+                {
+                    productId: 'shirt',
+                    quantity: 1,
+                    price: 55,
+                    priceAfterOrderDiscount: 39,
+                    priceAdjustments: [
+                        {priceAdjustmentId: 'a1', couponCode: 'SHIRT20', price: -6},
+                        {priceAdjustmentId: 'a2', couponCode: 'SHIRT20', price: -5}
+                    ]
+                }
+            ]
+        }).items
+    ).toMatchObject([{itemSubtotal: 44, originalSubtotal: 55, coupons: [{code: 'SHIRT20'}]}])
 })

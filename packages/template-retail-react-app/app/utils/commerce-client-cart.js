@@ -5,7 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import {isCouponApplied} from '@salesforce/retail-react-app/app/utils/coupon-utils'
+import {findAddedCoupon, isCouponApplied} from '@salesforce/retail-react-app/app/utils/coupon-utils'
 
 export const CART_ACTION_EVENT = 'cimulate:cart-action'
 export const CART_UPDATE_EVENT = 'cimulate:cart-update'
@@ -33,15 +33,33 @@ export const normalizeCartPageUrl = (value) => {
 // Compare storefront basket data with the last basket published to the widget.
 export const basketVersion = (basket) => JSON.stringify(basket || null)
 
+const normalizeCouponCode = (code) => code?.trim().toLowerCase()
+const adjustmentLabels = (adjustments) =>
+    adjustments.map((entry) => entry.itemText || entry.promotionId).filter(Boolean)
+const discountAmount = (adjustments) =>
+    adjustments.length
+        ? -adjustments.reduce((sum, adjustment) => sum + (adjustment.price ?? 0), 0)
+        : null
+
 export const mapBasketToWidgetCart = (basket, {checkoutUrl = '/checkout'} = {}) => {
     const coupons = (basket?.couponItems || []).map((item) => ({
         code: item.code,
         id: item.couponItemId,
         status: isCouponApplied(item) ? 'applied' : item.statusCode
     }))
-    const promotions = (basket?.orderPriceAdjustments || [])
-        .map((entry) => entry.itemText || entry.promotionId)
-        .filter(Boolean)
+    const couponsByCode = new Map(
+        coupons.map((coupon) => [normalizeCouponCode(coupon.code), coupon])
+    )
+    const orderAdjustments = basket?.orderPriceAdjustments || []
+    const orderPromotions = orderAdjustments.filter(
+        (entry) => !normalizeCouponCode(entry.couponCode)
+    )
+    const orderCoupons = orderAdjustments.filter((entry) => normalizeCouponCode(entry.couponCode))
+    const shippingAdjustments = (basket?.shippingItems || []).flatMap(
+        (item) => item.priceAdjustments || []
+    )
+    const shippingDiscount = discountAmount(shippingAdjustments)
+    const shippingTotal = basket?.shippingTotal ?? null
     return {
         id: basket?.basketId || '',
         currencyCode: basket?.currency || '',
@@ -63,6 +81,16 @@ export const mapBasketToWidgetCart = (basket, {checkoutUrl = '/checkout'} = {}) 
                         }
                     })
                     .filter((entry) => entry.value) || []
+            const adjustments = item.priceAdjustments || []
+            const subtotalBeforeOrderDiscount =
+                item.price == null ? undefined : item.price - (discountAmount(adjustments) ?? 0)
+            const itemCoupons = new Map()
+            for (const {couponCode} of adjustments) {
+                const code = normalizeCouponCode(couponCode)
+                if (code) {
+                    itemCoupons.set(code, couponsByCode.get(code) ?? {code: couponCode})
+                }
+            }
             return {
                 itemId: item.itemId,
                 productId: item.productId,
@@ -70,8 +98,12 @@ export const mapBasketToWidgetCart = (basket, {checkoutUrl = '/checkout'} = {}) 
                 imageUrl: item.image?.link || image?.images?.[0]?.link || '',
                 ...(product?.minOrderQuantity ? {minQuantity: product.minOrderQuantity} : {}),
                 quantity: item.quantity,
+                // Order discounts are displayed separately from merchandise prices.
                 itemSubtotal:
-                    item.priceAfterOrderDiscount ?? item.priceAfterItemDiscount ?? item.price ?? 0,
+                    item.priceAfterItemDiscount ??
+                    subtotalBeforeOrderDiscount ??
+                    item.priceAfterOrderDiscount ??
+                    0,
                 originalSubtotal:
                     item.basePrice == null ? item.price ?? 0 : item.basePrice * item.quantity,
                 variants: variants.length
@@ -81,30 +113,29 @@ export const mapBasketToWidgetCart = (basket, {checkoutUrl = '/checkout'} = {}) 
                           type: key,
                           value
                       })),
-                promotions: (item.priceAdjustments || [])
-                    .map((entry) => entry.itemText || entry.promotionId)
-                    .filter(Boolean),
-                coupons: []
+                promotions: adjustmentLabels(
+                    adjustments.filter((entry) => !normalizeCouponCode(entry.couponCode))
+                ),
+                coupons: [...itemCoupons.values()]
             }
         }),
         subtotal: basket?.productSubTotal ?? 0,
         total: basket?.orderTotal ?? basket?.productTotal ?? basket?.productSubTotal ?? 0,
         taxes: basket?.taxTotal ?? null,
         taxationMode: basket?.taxation || null,
-        shippingCost: basket?.shippingTotal ?? null,
+        // SCAPI shippingTotal already includes shipping adjustments.
+        shippingCost: shippingTotal == null ? null : shippingTotal + (shippingDiscount ?? 0),
         shippingDiscount:
-            basket?.shippingTotal != null && basket?.adjustedShippingTotal != null
-                ? basket.shippingTotal - basket.adjustedShippingTotal
-                : null,
-        shippingPromotions: [],
-        promotionsDiscount: basket?.orderPriceAdjustments?.length
-            ? -basket.orderPriceAdjustments.reduce(
-                  (sum, adjustment) => sum + (adjustment.price || 0),
-                  0
-              )
-            : null,
-        promotions,
-        couponsDiscount: null,
+            shippingDiscount ??
+            (shippingTotal != null && basket?.adjustedShippingTotal != null
+                ? shippingTotal - basket.adjustedShippingTotal
+                : null),
+        shippingPromotions: adjustmentLabels(
+            shippingAdjustments.filter((entry) => !normalizeCouponCode(entry.couponCode))
+        ),
+        promotionsDiscount: discountAmount(orderPromotions),
+        promotions: adjustmentLabels(orderPromotions),
+        couponsDiscount: discountAmount(orderCoupons),
         couponsApplied: coupons.filter((coupon) => coupon.status === 'applied'),
         coupons,
         headerMessage: null,
@@ -118,14 +149,15 @@ export const mapBasketToWidgetCart = (basket, {checkoutUrl = '/checkout'} = {}) 
 const CHECK_CART = 'Open View Cart to check the basket before making another change.'
 const TIMED_OUT = 'The cart request timed out. Try again.'
 const SHOPPER_CHANGED = 'Your shopper session changed. Open View Cart before trying again.'
+const COUPON_REJECTED = 'This coupon code could not be applied. Check the code and try again.'
+const COUPON_INELIGIBLE = 'This coupon does not apply to your current basket. Try a different code.'
 
 // Only explicit rejections from the write itself can bypass the recovery barrier.
 const getWriteRejectionMessage = (error, action) => {
     switch (error?.response?.status) {
         case 400:
         case 422:
-            if (action === 'coupon')
-                return 'This coupon code could not be applied. Check the code and try again.'
+            if (action === 'coupon') return COUPON_REJECTED
             if (action === 'quantity')
                 return 'This quantity could not be applied. Check the quantity and try again.'
             return 'The cart change was rejected. Check your selection and try again.'
@@ -214,8 +246,25 @@ export const createCommerceClientCart = ({
 
             let basket = await readBasket(identity)
             checkActive()
+            let couponError
             if (isWrite) {
                 validateCartAction(request, basket)
+                const priorBasket = basket
+                const couponCode =
+                    request.action === 'coupon' ? normalizeCouponCode(request.code) : null
+                const matchesCode = (item) => normalizeCouponCode(item.code) === couponCode
+                if (couponCode) {
+                    const existing = basket?.couponItems?.find(matchesCode)
+                    if (existing) {
+                        publish(basket, identity)
+                        return {
+                            ok: false,
+                            error: isCouponApplied(existing)
+                                ? 'This coupon code is already applied.'
+                                : COUPON_INELIGIBLE
+                        }
+                    }
+                }
                 const beforeMutation = () => {
                     checkActive()
                     if (!sent) {
@@ -236,8 +285,17 @@ export const createCommerceClientCart = ({
                 checkActive()
                 basket = await readBasket(identity)
                 checkActive()
+                if (couponCode) {
+                    const added = findAddedCoupon(priorBasket, {
+                        couponItems: basket?.couponItems?.filter(matchesCode)
+                    })
+                    if (!isCouponApplied(added)) {
+                        couponError = added ? COUPON_INELIGIBLE : COUPON_REJECTED
+                    }
+                }
             }
             const cart = publish(basket, identity)
+            if (couponError) return {ok: false, error: couponError}
             if (!isWrite) uncertain = false
             return {ok: true, cart}
         }
