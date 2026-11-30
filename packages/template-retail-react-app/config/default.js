@@ -90,6 +90,12 @@ module.exports = {
             // CHANGELOG entry for details. Forwarded as
             // `messagingConfig.enableImageUpload`. Defaults to 'false'.
             cc_enableImageUpload: 'false',
+            // Cart mutation transport. `agent` keeps the existing agent-mediated
+            // behavior. `direct` listens for `cimulate:cart-action`, performs the
+            // mutation with this storefront's SCAPI client, and returns the updated cart.
+            cc_cartTransport: 'agent',
+            // Optional storefront-owned cart page embedded in the Commerce Client cart tab.
+            cc_storefrontCartPageUrl: '',
             // Optional URL to customer's component override script. Must use HTTPS;
             // a non-HTTPS or malformed URL is dropped and the widget keeps its defaults.
             // The script defines Web Components that replace default product cards, carousels,

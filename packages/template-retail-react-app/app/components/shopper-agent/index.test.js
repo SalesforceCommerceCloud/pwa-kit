@@ -82,6 +82,12 @@ jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
     default: jest.fn()
 }))
 
+const mockUseCommerceClientCartActions = jest.fn()
+jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-cart-actions', () => ({
+    __esModule: true,
+    default: (...args) => mockUseCommerceClientCartActions(...args)
+}))
+
 // Mock the Commerce Client FAB (internals covered by commerce-client-fab.test.js).
 jest.mock('@salesforce/retail-react-app/app/components/shopper-agent/commerce-client-fab', () => ({
     __esModule: true,
@@ -261,6 +267,7 @@ describe('ShopperAgent Component', () => {
     afterEach(() => {
         // Clean up
         delete global.window.embeddedservice_bootstrap
+        delete global.window.CimulateMessaging
     })
 
     test('should render nothing when enabled is false', () => {
@@ -1880,6 +1887,70 @@ describe('ShopperAgent Component', () => {
             )
         })
 
+        test('enables the storefront cart-action adapter for direct cart transport', () => {
+            renderCommerceClient({cc_cartTransport: 'direct'})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({cartTransport: 'direct'})
+            )
+            expect(mockUseCommerceClientCartActions).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    enabled: true,
+                    checkoutButtonUrl: expect.any(String),
+                    expressPaymentUrl: expect.any(String)
+                })
+            )
+        })
+
+        test('forwards same-origin cart iframe updates to the Cimulate cart handler', async () => {
+            const update = jest.fn()
+            window.CimulateMessaging = {eventHandlers: {cart: {update}}}
+            renderCommerceClient({cc_cartTransport: 'direct'})
+            const cart = {id: 'basket-1', items: [{itemId: 'line-1', quantity: 2}]}
+
+            await act(async () => {
+                window.dispatchEvent(
+                    new MessageEvent('message', {
+                        origin: window.location.origin,
+                        data: {type: 'cimulate:cart-updated', cart}
+                    })
+                )
+            })
+
+            expect(update).toHaveBeenCalledWith(cart)
+        })
+
+        test('ignores cart iframe updates from another origin', async () => {
+            const update = jest.fn()
+            window.CimulateMessaging = {eventHandlers: {cart: {update}}}
+            renderCommerceClient({cc_cartTransport: 'direct'})
+
+            await act(async () => {
+                window.dispatchEvent(
+                    new MessageEvent('message', {
+                        origin: 'https://untrusted.example.com',
+                        data: {type: 'cimulate:cart-updated', cart: {id: 'basket-1', items: []}}
+                    })
+                )
+            })
+
+            expect(update).not.toHaveBeenCalled()
+        })
+
+        test('resolves a relative storefront cart page URL before passing it to the widget', () => {
+            renderCommerceClient({
+                cc_storefrontCartPageUrl: '/Shopper-Agent-Cart-Summary'
+            })
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    storefrontCartPageUrl: 'https://example.com/us/en-US'
+                })
+            )
+        })
+
         test('accepts a boolean cc_enableImageUpload from JSON settings', () => {
             renderCommerceClient({cc_enableImageUpload: true})
 
@@ -2113,6 +2184,44 @@ describe('ShopperAgent Component', () => {
                 window.localStorage.removeItem('cim_af_ct_other-org_Other_Service')
                 window.localStorage.removeItem('cim_af_conv_other-org_Other_Service')
                 delete window.CimulateMessaging
+            })
+
+            test('supplies storefront context during the Commerce Client pre-chat handshake', async () => {
+                render(
+                    <ShopperAgent
+                        commerceAgentConfiguration={{
+                            ...commerceClientSettings,
+                            commerceOrgId: 'f_ecom_test',
+                            siteId: 'RefArchGlobal'
+                        }}
+                        basketDoneLoading={true}
+                    />
+                )
+                seedAuthLinkStorage()
+
+                const setHiddenPrechatFields = jest.fn()
+                const done = jest.fn()
+                const event = new CustomEvent('onCimulateWidgetReady', {
+                    cancelable: true,
+                    detail: {setHiddenPrechatFields, done}
+                })
+
+                await act(async () => {
+                    window.dispatchEvent(event)
+                })
+
+                expect(event.defaultPrevented).toBe(true)
+                expect(setHiddenPrechatFields).toHaveBeenCalledWith({
+                    SiteId: 'RefArchGlobal',
+                    Locale: 'en-US',
+                    OrganizationId: 'f_ecom_test',
+                    UsId: 'test-usid',
+                    IsCartMgmtSupported: 'true',
+                    Currency: 'USD',
+                    Language: 'en_US',
+                    DomainUrl: 'https://example.com/us/en-US'
+                })
+                expect(done).toHaveBeenCalledTimes(1)
             })
 
             test('links a resumed conversation when the widget persisted JWT and conversationId only to localStorage', async () => {

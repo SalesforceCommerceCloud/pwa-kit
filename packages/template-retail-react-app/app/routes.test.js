@@ -30,35 +30,37 @@ describe('Routes', () => {
     })
 
     describe('Dynamic routes', () => {
-        describe('Shopper Agent express-payment routes', () => {
-            test.each(['/Payments-Express', '/Payments-ExpressProduct'])(
-                'adds %s case-sensitively when Shopper Agent is enabled',
-                (path) => {
-                    getConfig.mockReturnValue({
-                        ...mockConfig,
-                        app: {
-                            ...mockConfig.app,
-                            commerceAgent: {
-                                ...mockConfig.app.commerceAgent,
-                                enabled: 'true'
-                            }
+        describe('Shopper Agent embedded routes', () => {
+            test.each([
+                '/Payments-Express',
+                '/Payments-ExpressProduct',
+                '/Shopper-Agent-Cart-Summary'
+            ])('adds %s case-sensitively when Shopper Agent is enabled', (path) => {
+                getConfig.mockReturnValue({
+                    ...mockConfig,
+                    app: {
+                        ...mockConfig.app,
+                        commerceAgent: {
+                            ...mockConfig.app.commerceAgent,
+                            enabled: 'true'
                         }
-                    })
+                    }
+                })
 
-                    const route = routes().find((candidate) => candidate.path === path)
+                const route = routes().find((candidate) => candidate.path === path)
 
-                    expect(route).toMatchObject({exact: true, sensitive: true})
-                }
-            )
+                expect(route).toMatchObject({exact: true, sensitive: true})
+            })
 
-            test.each(['/Payments-Express', '/Payments-ExpressProduct'])(
-                'does not add %s when Shopper Agent is disabled',
-                (path) => {
-                    const route = routes().find((candidate) => candidate.path === path)
+            test.each([
+                '/Payments-Express',
+                '/Payments-ExpressProduct',
+                '/Shopper-Agent-Cart-Summary'
+            ])('does not add %s when Shopper Agent is disabled', (path) => {
+                const route = routes().find((candidate) => candidate.path === path)
 
-                    expect(route).toBeUndefined()
-                }
-            )
+                expect(route).toBeUndefined()
+            })
         })
 
         describe('Reset password landing route', () => {

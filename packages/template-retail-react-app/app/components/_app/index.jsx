@@ -89,6 +89,7 @@ import {
     STORE_LOCATOR_IS_ENABLED,
     THEME_COLOR
 } from '@salesforce/retail-react-app/app/constants'
+import {isShopperAgentCartSummaryPath} from '@salesforce/retail-react-app/app/components/shopper-agent/cart-summary/routes'
 import {fetchTranslations, getTargetLocale} from '@salesforce/retail-react-app/app/utils/locale'
 import {flatten, isServer, watchOnlineStatus} from '@salesforce/retail-react-app/app/utils/utils'
 
@@ -651,13 +652,13 @@ ComponentPreviewApp.propTypes = {
 }
 
 /**
- * Minimal app surface for express payment content embedded in the Shopper Agent.
+ * Minimal app surface for storefront content embedded in the Shopper Agent.
  *
  * AppConfig still supplies the Commerce API, multisite, and Chakra providers. Keeping
  * this surface separate prevents the storefront shell and its shopper-state side
- * effects from running recursively inside the Commerce Client iframe.
+ * effects from running recursively inside Commerce Client iframes.
  */
-const ShopperAgentExpressPaymentApp = ({children}) => {
+const ShopperAgentEmbeddedApp = ({children}) => {
     const appOrigin = useAppOrigin()
     const {site, locale} = useMultiSite()
 
@@ -686,7 +687,7 @@ const ShopperAgentExpressPaymentApp = ({children}) => {
                     if (!messages) return
                     if (err.code === 'MISSING_TRANSLATION') {
                         logger.warn('Missing translation', {
-                            namespace: 'ShopperAgentExpressPaymentApp.IntlProvider',
+                            namespace: 'ShopperAgentEmbeddedApp.IntlProvider',
                             additionalProperties: {errorMessage: err.message}
                         })
                         return
@@ -707,7 +708,7 @@ const ShopperAgentExpressPaymentApp = ({children}) => {
     )
 }
 
-ShopperAgentExpressPaymentApp.propTypes = {
+ShopperAgentEmbeddedApp.propTypes = {
     children: PropTypes.node
 }
 
@@ -728,9 +729,9 @@ const App = (props) => {
 
     if (
         getCommerceAgentConfig()?.enabled === 'true' &&
-        isShopperAgentExpressPaymentPath(pathname)
+        (isShopperAgentExpressPaymentPath(pathname) || isShopperAgentCartSummaryPath(pathname))
     ) {
-        return <ShopperAgentExpressPaymentApp {...props} />
+        return <ShopperAgentEmbeddedApp {...props} />
     }
 
     return <StorefrontApp {...props} />

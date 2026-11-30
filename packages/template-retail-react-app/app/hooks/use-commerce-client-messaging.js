@@ -56,6 +56,8 @@ const onClient = typeof window !== 'undefined'
  * @param {function} [options.onNavigate] - Storefront router callback forwarded as `onNavigate`. The widget calls this on an unmodified same-origin product/checkout/markdown click so the host can `history.push` instead of a full page load. Omitted when not a function
  * @param {boolean} [options.showProductDescription] - Forwarded as `showProductDescription` when set; shows the product description on product tiles. Omitted when undefined so the widget's own default applies
  * @param {boolean} [options.showProductCaptions] - Forwarded as `messagingConfig.showProductCaptions` when set; shows product captions in the recommendation carousel. Omitted when undefined so the widget's own default applies
+ * @param {string} [options.cartTransport] - Cart mutation transport forwarded as `messagingConfig.cartTransport` (`agent` or `direct`)
+ * @param {string} [options.storefrontCartPageUrl] - Storefront-owned cart page embedded by the widget in its cart tab
  * @param {Object} [options.promptsConfig] - Prompts-extension config forwarded as `promptsConfig`. The extension mounts into a merchant-supplied `elementId` and needs `isOpen`/`isInline`/`elementId`; other fields (e.g. `staticQuestions`, `promptsDisplay`) are optional
  * @returns {boolean} True when the widget injection was invoked, false otherwise
  */
@@ -87,6 +89,8 @@ const injectCommerceClientWidget = ({
     onNavigate,
     showProductDescription,
     showProductCaptions,
+    cartTransport,
+    storefrontCartPageUrl,
     promptsConfig
 } = {}) => {
     if (!onClient) return false
@@ -114,6 +118,12 @@ const injectCommerceClientWidget = ({
         }
         if (typeof showProductCaptions === 'boolean') {
             messagingConfig.showProductCaptions = showProductCaptions
+        }
+        if (cartTransport === 'agent' || cartTransport === 'direct') {
+            messagingConfig.cartTransport = cartTransport
+        }
+        if (typeof storefrontCartPageUrl === 'string' && storefrontCartPageUrl.trim()) {
+            messagingConfig.storefrontCartPageUrl = storefrontCartPageUrl.trim()
         }
 
         commerceClient.injectMessagingWidget({

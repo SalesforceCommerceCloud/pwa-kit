@@ -441,6 +441,48 @@
   "cart_skeleton.title.cart": {
     "defaultMessage": "Cart"
   },
+  "cart_summary.checkout": {
+    "defaultMessage": "Checkout - {total}"
+  },
+  "cart_summary.coupon.apply": {
+    "defaultMessage": "Apply"
+  },
+  "cart_summary.coupon.apply_label": {
+    "defaultMessage": "Apply coupon"
+  },
+  "cart_summary.coupon.label": {
+    "defaultMessage": "Coupon code"
+  },
+  "cart_summary.coupon.placeholder": {
+    "defaultMessage": "Enter coupon code"
+  },
+  "cart_summary.empty": {
+    "defaultMessage": "Your cart is empty."
+  },
+  "cart_summary.error.coupon_failed": {
+    "defaultMessage": "That coupon could not be applied to this cart."
+  },
+  "cart_summary.error.update_failed": {
+    "defaultMessage": "We could not update your cart. Please try again."
+  },
+  "cart_summary.free": {
+    "defaultMessage": "Free"
+  },
+  "cart_summary.heading": {
+    "defaultMessage": "Your Cart"
+  },
+  "cart_summary.item_count": {
+    "defaultMessage": "{itemCount, plural, =0 {No items} one {# item} other {# items}}"
+  },
+  "cart_summary.shipping": {
+    "defaultMessage": "Shipping"
+  },
+  "cart_summary.subtotal": {
+    "defaultMessage": "Subtotal"
+  },
+  "cart_summary.total": {
+    "defaultMessage": "Total"
+  },
   "cart_title.title.cart_num_of_items": {
     "defaultMessage": "Cart ({itemCount, plural, =0 {0 items} one {# item} other {# items}})"
   },

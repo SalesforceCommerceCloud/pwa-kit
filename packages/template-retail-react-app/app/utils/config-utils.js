@@ -42,7 +42,9 @@ export const getCommerceAgentConfig = () => {
         cc_isDevelopment: 'false',
         cc_enableEscalationToAgent: 'false',
         cc_enableDownloadTranscript: 'true',
-        cc_enableImageUpload: 'false'
+        cc_enableImageUpload: 'false',
+        cc_cartTransport: 'agent',
+        cc_storefrontCartPageUrl: ''
     }
     return getConfig().app.commerceAgent ?? defaults
 }

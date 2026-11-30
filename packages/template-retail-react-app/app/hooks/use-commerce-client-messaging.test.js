@@ -147,6 +147,32 @@ describe('injectCommerceClientWidget', () => {
         )
     })
 
+    test('forwards direct cart transport in messagingConfig', () => {
+        injectCommerceClientWidget({...messagingFields, cartTransport: 'direct'})
+
+        expect(mockInject).toHaveBeenCalledWith(
+            expect.objectContaining({
+                messagingConfig: {...expectedMessagingConfig, cartTransport: 'direct'}
+            })
+        )
+    })
+
+    test('forwards the storefront cart page URL in messagingConfig', () => {
+        injectCommerceClientWidget({
+            ...messagingFields,
+            storefrontCartPageUrl: ' https://store.example.com/Shopper-Agent-Cart-Summary '
+        })
+
+        expect(mockInject).toHaveBeenCalledWith(
+            expect.objectContaining({
+                messagingConfig: {
+                    ...expectedMessagingConfig,
+                    storefrontCartPageUrl: 'https://store.example.com/Shopper-Agent-Cart-Summary'
+                }
+            })
+        )
+    })
+
     test('omits routingAttributes from messagingConfig when it is not an object', () => {
         injectCommerceClientWidget({
             ...messagingFields,
@@ -387,6 +413,7 @@ describe('injectCommerceClientWidget', () => {
         expect(config).not.toHaveProperty('openLinksInNewTab')
         expect(config).not.toHaveProperty('showProductDescription')
         expect(config.messagingConfig).not.toHaveProperty('showProductCaptions')
+        expect(config.messagingConfig).not.toHaveProperty('cartTransport')
     })
 
     test('omits the new optional widget fields when not provided', () => {

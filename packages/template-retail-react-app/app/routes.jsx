@@ -53,6 +53,9 @@ const Wishlist = loadable(() => import('./pages/account/wishlist'), {
 })
 const PaymentProcessing = loadable(() => import('./pages/checkout/payment-processing'), {fallback})
 const ShopperAgentExpressPaymentPage = loadable(() => import('./pages/express'), {fallback})
+const ShopperAgentCartSummaryPage = loadable(() => import('./pages/shopper-agent/cart-summary'), {
+    fallback
+})
 const PageNotFound = loadable(() => import('./pages/page-not-found'))
 const GuestOrderLookupRequest = loadable(() => import('./pages/guest-order-lookup/request'), {
     fallback
@@ -207,6 +210,12 @@ export default () => {
         commerceAgentEnabled && {
             path: '/Payments-ExpressProduct',
             component: ShopperAgentExpressPaymentPage,
+            exact: true,
+            sensitive: true
+        },
+        commerceAgentEnabled && {
+            path: '/Shopper-Agent-Cart-Summary',
+            component: ShopperAgentCartSummaryPage,
             exact: true,
             sensitive: true
         }

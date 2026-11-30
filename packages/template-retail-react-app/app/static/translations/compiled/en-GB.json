@@ -1179,6 +1179,128 @@
       "value": "Cart"
     }
   ],
+  "cart_summary.checkout": [
+    {
+      "type": 0,
+      "value": "Checkout - "
+    },
+    {
+      "type": 1,
+      "value": "total"
+    }
+  ],
+  "cart_summary.coupon.apply": [
+    {
+      "type": 0,
+      "value": "Apply"
+    }
+  ],
+  "cart_summary.coupon.apply_label": [
+    {
+      "type": 0,
+      "value": "Apply coupon"
+    }
+  ],
+  "cart_summary.coupon.label": [
+    {
+      "type": 0,
+      "value": "Coupon code"
+    }
+  ],
+  "cart_summary.coupon.placeholder": [
+    {
+      "type": 0,
+      "value": "Enter coupon code"
+    }
+  ],
+  "cart_summary.empty": [
+    {
+      "type": 0,
+      "value": "Your cart is empty."
+    }
+  ],
+  "cart_summary.error.coupon_failed": [
+    {
+      "type": 0,
+      "value": "That coupon could not be applied to this cart."
+    }
+  ],
+  "cart_summary.error.update_failed": [
+    {
+      "type": 0,
+      "value": "We could not update your cart. Please try again."
+    }
+  ],
+  "cart_summary.free": [
+    {
+      "type": 0,
+      "value": "Free"
+    }
+  ],
+  "cart_summary.heading": [
+    {
+      "type": 0,
+      "value": "Your Cart"
+    }
+  ],
+  "cart_summary.item_count": [
+    {
+      "offset": 0,
+      "options": {
+        "=0": {
+          "value": [
+            {
+              "type": 0,
+              "value": "No items"
+            }
+          ]
+        },
+        "one": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " item"
+            }
+          ]
+        },
+        "other": {
+          "value": [
+            {
+              "type": 7
+            },
+            {
+              "type": 0,
+              "value": " items"
+            }
+          ]
+        }
+      },
+      "pluralType": "cardinal",
+      "type": 6,
+      "value": "itemCount"
+    }
+  ],
+  "cart_summary.shipping": [
+    {
+      "type": 0,
+      "value": "Shipping"
+    }
+  ],
+  "cart_summary.subtotal": [
+    {
+      "type": 0,
+      "value": "Subtotal"
+    }
+  ],
+  "cart_summary.total": [
+    {
+      "type": 0,
+      "value": "Total"
+    }
+  ],
   "cart_title.title.cart_num_of_items": [
     {
       "type": 0,

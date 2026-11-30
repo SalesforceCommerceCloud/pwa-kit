@@ -19,6 +19,7 @@ import PropTypes from 'prop-types'
 import {useTheme} from '@salesforce/retail-react-app/app/components/shared/ui'
 import useMiaw, {normalizeLocaleToSalesforce} from '@salesforce/retail-react-app/app/hooks/use-miaw'
 import useCommerceClientMessaging from '@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
+import useCommerceClientCartActions from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart-actions'
 import useNavigation from '@salesforce/retail-react-app/app/hooks/use-navigation'
 import {
     DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION,
@@ -42,6 +43,7 @@ import {resolveCommerceClientOverrideOptions} from '@salesforce/retail-react-app
 import {callTokenBridge} from '@salesforce/retail-react-app/app/components/shopper-agent/token-bridge'
 import CommerceClientFab from '@salesforce/retail-react-app/app/components/shopper-agent/commerce-client-fab'
 import {callAuthLink} from '@salesforce/retail-react-app/app/components/shopper-agent/auth-link-client'
+import {SHOPPER_AGENT_CART_UPDATED_MESSAGE} from '@salesforce/retail-react-app/app/components/shopper-agent/cart-summary/messages'
 
 const onClient = typeof window !== 'undefined'
 
@@ -167,6 +169,7 @@ const isEnabled = (enabled) => {
  *
  * @param {Object} props - Component props
  * @param {Object} props.commerceAgentConfiguration - Commerce agent configuration object
+ * @param {string} props.domainUrl - Current storefront URL supplied as Commerce Client pre-chat context
  * @param {string} props.commerceAgentConfiguration.embeddedServiceName - Name of the embedded service
  * @param {string} props.commerceAgentConfiguration.embeddedServiceEndpoint - Service endpoint URL
  * @param {string} props.commerceAgentConfiguration.scriptSourceUrl - Script source URL
@@ -660,10 +663,13 @@ const toOptionalWidgetBoolean = (value) => {
  * @param {string} [props.commerceAgentConfiguration.cc_showProductDescription] - When set ('true'/'false'), forwarded as the boolean `showProductDescription`; shows the product description on tiles. Omitted when unset so the widget's own default applies
  * @param {string} [props.commerceAgentConfiguration.cc_showProductCaptions] - When set ('true'/'false'), forwarded as the boolean `messagingConfig.showProductCaptions`; shows product captions in the recommendation carousel. Omitted when unset so the widget's own default applies
  * @param {Object} [props.commerceAgentConfiguration.cc_promptsConfig] - Optional prompts-extension config forwarded as `promptsConfig`. Needs `isOpen`/`isInline`/`elementId` to mount; other fields (e.g. `staticQuestions`, `promptsDisplay`) are optional
+ * @param {string} [props.commerceAgentConfiguration.cc_cartTransport] - Cart mutation transport (`agent` or `direct`). Direct mode delegates cart actions to this storefront through `cimulate:cart-action`
+ * @param {string} [props.commerceAgentConfiguration.cc_storefrontCartPageUrl] - Optional storefront-owned cart page embedded in the widget cart tab
  * @returns {JSX.Element} A container element the Commerce Client widget is rendered into
  */
 const CommerceClientAgentWindow = ({
     commerceAgentConfiguration,
+    domainUrl,
     lastAuthLinkKeyRef,
     lastCommerceClientJWTRef,
     authLinkGenerationRef,
@@ -705,6 +711,8 @@ const CommerceClientAgentWindow = ({
         cc_openLinksInNewTab,
         cc_showProductDescription,
         cc_showProductCaptions,
+        cc_cartTransport = 'agent',
+        cc_storefrontCartPageUrl,
         cc_promptsConfig
     } = commerceAgentConfiguration
 
@@ -718,6 +726,43 @@ const CommerceClientAgentWindow = ({
         },
         [navigate]
     )
+
+    const appOrigin = useAppOrigin()
+    const {buildUrl, locale} = useMultiSite()
+    const sfLanguage = normalizeLocaleToSalesforce(locale.id)
+    const directCartEnabled = cc_cartTransport === 'direct'
+    const storefrontCartPageUrl = cc_storefrontCartPageUrl?.startsWith('/')
+        ? `${appOrigin}${buildUrl(cc_storefrontCartPageUrl)}`
+        : cc_storefrontCartPageUrl
+
+    // The storefront-owned cart iframe posts its complete updated cart to this
+    // host window. Forward it through Cimulate's public cart update handler so
+    // the widget badge and conversation cart projections update immediately.
+    useEffect(() => {
+        const handleCartUpdated = (event) => {
+            if (event.origin !== window.location.origin) return
+            if (event.data?.type !== SHOPPER_AGENT_CART_UPDATED_MESSAGE) return
+
+            const cart = event.data?.cart
+            if (!cart || typeof cart !== 'object' || !Array.isArray(cart.items)) return
+
+            const updateCart = window.CimulateMessaging?.eventHandlers?.cart?.update
+            if (typeof updateCart === 'function') {
+                updateCart(cart)
+            }
+        }
+
+        window.addEventListener('message', handleCartUpdated)
+        return () => window.removeEventListener('message', handleCartUpdated)
+    }, [])
+
+    useCommerceClientCartActions({
+        enabled: directCartEnabled,
+        checkoutButtonUrl: `${appOrigin}${buildUrl('/checkout')}`,
+        expressPaymentUrl: `${appOrigin}${buildUrl(
+            '/Payments-Express'
+        )}?parentOrigin=${encodeURIComponent(appOrigin)}`
+    })
 
     // Loads the Commerce Client messaging UMD bundle, which exposes window.CimulateMessaging.
     const scriptLoadStatus = useScript(resolveCommerceClientScriptUrl(commerceAgentConfiguration))
@@ -758,6 +803,21 @@ const CommerceClientAgentWindow = ({
     // window listeners always see current values without re-subscribing.
     const identityRef = useRef({usid, customerType})
     identityRef.current = {usid, customerType}
+
+    // Temporary local/demo bridge: provide the storefront context before
+    // Commerce Client creates a new conversation so Agentforce can resolve the
+    // same shopper session and basket as PWA Kit.
+    const prechatRef = useRef({})
+    prechatRef.current = {
+        SiteId: commerceAgentConfiguration.siteId,
+        Locale: locale.id,
+        OrganizationId: commerceAgentConfiguration.commerceOrgId,
+        UsId: usid,
+        IsCartMgmtSupported: 'true',
+        Currency: locale.preferredCurrency,
+        Language: sfLanguage,
+        DomainUrl: domainUrl
+    }
 
     const commerceClientStorageScope = `${salesforceOrgId}_${
         cc_esDeveloperName || embeddedServiceName
@@ -997,25 +1057,52 @@ const CommerceClientAgentWindow = ({
     // latest performAuthLink closure (which reads current config/identity).
     const performAuthLinkRef = useRef(performAuthLink)
     performAuthLinkRef.current = performAuthLink
+    const handledWidgetReadyEventsRef = useRef(new WeakSet())
 
     /**
      * Trigger 1 — new Commerce Client conversation.
      * `onCimulateWidgetReady` is a cancelable handshake the widget dispatches
      * ONLY when it creates a NEW conversation (not on sessionStorage resume).
-     * We use it purely as the "new conversation identity" signal and run the
-     * link asynchronously — we do NOT call preventDefault()/done() here, so the
-     * widget proceeds immediately; the JWT poll in performAuthLink waits for the
-     * new conversation's token to land.
+     * Pause the cancelable handshake long enough to supply the storefront's
+     * hidden pre-chat context, then release it and run auth-link asynchronously.
      */
     useEffect(() => {
         if (!isCommerceClientReady) {
             return
         }
-        const handleWidgetReady = () => {
+        const handleWidgetReady = (event) => {
+            if (handledWidgetReadyEventsRef.current.has(event)) return
+            handledWidgetReadyEventsRef.current.add(event)
+
             // Clear-chat can dispatch this event before storage rotates. Wait for
             // the new token rather than authenticating the previous conversation.
             const excludedJWT =
                 lastAttemptedCommerceClientJWTRef.current || lastCommerceClientJWTRef.current
+
+            const setHiddenPrechatFields = event?.detail?.setHiddenPrechatFields
+            const done = event?.detail?.done
+            if (
+                event?.cancelable &&
+                typeof setHiddenPrechatFields === 'function' &&
+                typeof done === 'function'
+            ) {
+                event.preventDefault()
+                try {
+                    setHiddenPrechatFields(prechatRef.current)
+                } catch (error) {
+                    console.error('[Commerce Client] Failed to set prechat fields', error)
+                } finally {
+                    try {
+                        done()
+                    } catch (error) {
+                        console.error(
+                            '[Commerce Client] Failed to release prechat handshake',
+                            error
+                        )
+                    }
+                }
+            }
+
             performAuthLinkRef.current({
                 reason: 'widget-ready',
                 excludedJWT: excludedJWT || null
@@ -1150,6 +1237,8 @@ const CommerceClientAgentWindow = ({
             onNavigate,
             showProductDescription: toOptionalWidgetBoolean(cc_showProductDescription),
             showProductCaptions: toOptionalWidgetBoolean(cc_showProductCaptions),
+            cartTransport: directCartEnabled ? 'direct' : 'agent',
+            storefrontCartPageUrl,
             promptsConfig: cc_promptsConfig
         }),
         [
@@ -1187,6 +1276,8 @@ const CommerceClientAgentWindow = ({
             onNavigate,
             cc_showProductDescription,
             cc_showProductCaptions,
+            directCartEnabled,
+            storefrontCartPageUrl,
             cc_promptsConfig
         ]
     )
@@ -1216,6 +1307,7 @@ CommerceClientAgentWindow.propTypes = {
      * @required
      */
     commerceAgentConfiguration: PropTypes.object.isRequired,
+    domainUrl: PropTypes.string.isRequired,
     lastAuthLinkKeyRef: PropTypes.shape({current: PropTypes.string}).isRequired,
     lastCommerceClientJWTRef: PropTypes.shape({current: PropTypes.string}).isRequired,
     authLinkGenerationRef: PropTypes.shape({current: PropTypes.number}).isRequired,
@@ -1306,6 +1398,7 @@ const ShopperAgent = ({commerceAgentConfiguration, basketDoneLoading}) => {
             <div data-testid="shopper-agent">
                 <CommerceClientAgentWindow
                     commerceAgentConfiguration={commerceAgentConfiguration}
+                    domainUrl={domainUrl}
                     lastAuthLinkKeyRef={lastAuthLinkKeyRef}
                     lastCommerceClientJWTRef={lastCommerceClientJWTRef}
                     authLinkGenerationRef={authLinkGenerationRef}
