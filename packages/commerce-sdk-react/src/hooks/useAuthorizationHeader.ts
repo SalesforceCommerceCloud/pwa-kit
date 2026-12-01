@@ -11,10 +11,25 @@ import {handleInvalidToken} from './helpers'
 import {onClient} from '../utils'
 
 /**
+ * Callers read `usid` during render, but the token is resolved at request time and resolving it
+ * can refresh the session and rotate the usid. SCAPI rejects a request whose `usid` path
+ * parameter differs from the usid inside the Bearer token. The session usid is stored from the
+ * same SLAS response as the token, so it is the one that matches the token.
+ */
+const withTokenUsid = <Options extends ApiOptions>(options: Options, tokenUsid?: string) => {
+    const requestUsid = options.parameters?.usid
+    if (!requestUsid || !tokenUsid || requestUsid === tokenUsid) {
+        return options
+    }
+    return {...options, parameters: {...options.parameters, usid: tokenUsid}}
+}
+
+/**
  * Creates a method that waits for authentication to complete and automatically includes an
  * Authorization header when making requests.
  *
- * Also inserts a retry if the authentication token was invalidated
+ * Also keeps a `usid` parameter in step with the token's usid, and inserts a retry if the
+ * authentication token was invalidated
  *
  * @param method Bound API method
  * @internal
@@ -26,7 +41,7 @@ export const useAuthorizationHeader = <Options extends ApiOptions, Data>(
     const config = useConfig()
     const logger = config.logger || console
     return async (options) => {
-        const {access_token} = await auth.ready()
+        const {access_token, usid} = await auth.ready()
         // When HttpOnly session cookies are enabled on the client, the proxy injects the
         // Authorization header from the cookie — skip adding it here.
         const authHeaders =
@@ -34,13 +49,13 @@ export const useAuthorizationHeader = <Options extends ApiOptions, Data>(
                 ? {}
                 : {Authorization: `Bearer ${access_token}`}
         return await method({
-            ...options,
+            ...withTokenUsid(options, usid),
             headers: {
                 ...authHeaders,
                 ...options.headers
             }
         }).catch(async (error) => {
-            const {access_token} = await handleInvalidToken(error, auth, logger)
+            const {access_token, usid} = await handleInvalidToken(error, auth, logger)
             const retryAuthHeaders =
                 config.enableHttpOnlySessionCookies && onClient()
                     ? {}
@@ -48,7 +63,7 @@ export const useAuthorizationHeader = <Options extends ApiOptions, Data>(
 
             // Retry again after resetting auth state
             return await method({
-                ...options,
+                ...withTokenUsid(options, usid),
                 headers: {
                     ...retryAuthHeaders,
                     ...options.headers
