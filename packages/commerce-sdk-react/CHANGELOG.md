@@ -1,3 +1,6 @@
+## v6.0.0-nightly-20261201080402 (Dec 01, 2026)
+## v6.0.0-dev (Dec 01, 2026)
+## v3.22.0-nightly-20261201080402 (Dec 01, 2026)
 ## v6.0.0-dev
 - [Breaking] Remove the Shopper Payments API surface. `usePaymentConfiguration` and the `shopperPayments` client on `CommerceApiProvider` are no longer exported. `ShopperPayments` remains available from `commerce-sdk-isomorphic`.
 - [Bugfix] Add an opt-in `enableNoncedTokenRequests` provider option for Googlebot token-response caching issues (disabled by default). When enabled, `getAccessToken` requests receive a cache-busting query parameter using a per-Auth instance ID (Web Crypto when available, with a best-effort fallback) and incrementing request counter. Stored JWTs issued more than 60 seconds in the future trigger refresh; the latest token acquired by the current Auth instance is exempt from this additional check to avoid slow-clock refresh loops. The existing expiration buffer remains unchanged.
