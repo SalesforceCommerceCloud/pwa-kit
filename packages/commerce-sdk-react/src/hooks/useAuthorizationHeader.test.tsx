@@ -172,6 +172,42 @@ describe('useAuthorizationHeader usid reconciliation', () => {
         expect(method.mock.calls[0][0].parameters).toEqual({siteId: 'siteA'})
     })
 
+    test('keeps the usid paired with an explicit Authorization token', async () => {
+        seedStorage({accessTokenExpired: false})
+        const method = jest.fn().mockResolvedValue('ok')
+        const authorized = renderAuthorizedMethod(method)
+        const explicitToken = tokenFor('explicit-token-usid', 1800)
+
+        await authorized.current({
+            parameters: {usid: 'explicit-token-usid'},
+            headers: {Authorization: `Bearer ${explicitToken}`}
+        })
+
+        const sent = method.mock.calls[0][0]
+        expect(sent.parameters.usid).toBe(usidInBearer(sent.headers.Authorization))
+    })
+
+    test('keeps the usid paired with an explicit Authorization token on the 401 retry', async () => {
+        seedStorage({accessTokenExpired: false})
+        mockTokenRefresh(USID_RETRY)
+        const unauthorized = {
+            response: new Response(JSON.stringify({detail: 'token rejected'}), {status: 401})
+        }
+        const method = jest.fn().mockRejectedValueOnce(unauthorized).mockResolvedValue('ok')
+        const authorized = renderAuthorizedMethod(method)
+        const explicitToken = tokenFor('explicit-token-usid', 1800)
+
+        await authorized.current({
+            parameters: {usid: 'explicit-token-usid'},
+            headers: {Authorization: `Bearer ${explicitToken}`}
+        })
+
+        expect(method).toHaveBeenCalledTimes(2)
+        method.mock.calls.forEach(([sent]) => {
+            expect(sent.parameters.usid).toBe(usidInBearer(sent.headers.Authorization))
+        })
+    })
+
     test('reconciles the usid again when the 401 retry refreshes into a new identity', async () => {
         seedStorage({accessTokenExpired: true})
         mockTokenRefresh(USID_ROTATED)

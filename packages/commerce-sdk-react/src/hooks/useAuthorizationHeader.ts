@@ -15,10 +15,13 @@ import {onClient} from '../utils'
  * can refresh the session and rotate the usid. SCAPI rejects a request whose `usid` path
  * parameter differs from the usid inside the Bearer token. The session usid is stored from the
  * same SLAS response as the token, so it is the one that matches the token.
+ *
+ * A caller-supplied Authorization header overrides the session token, so the caller owns the
+ * pairing between that token and its `usid` and the session usid must not replace it.
  */
 const withTokenUsid = <Options extends ApiOptions>(options: Options, tokenUsid?: string) => {
     const requestUsid = options.parameters?.usid
-    if (!requestUsid || !tokenUsid || requestUsid === tokenUsid) {
+    if (!requestUsid || !tokenUsid || requestUsid === tokenUsid || options.headers?.Authorization) {
         return options
     }
     return {...options, parameters: {...options.parameters, usid: tokenUsid}}
