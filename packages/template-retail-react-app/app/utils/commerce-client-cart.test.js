@@ -336,6 +336,52 @@ it('clears the widget and discards reads and queued writes from the previous sho
     expect(await state.adapter.action({action: 'get'})).toMatchObject({ok: true})
 })
 
+it.each(['write', 'read'])(
+    'accepts the next quantity edit after a storefront refresh during the %s',
+    async (overlap) => {
+        const state = setup()
+        const started = deferred()
+        const release = deferred()
+        let quantity = 1
+        let holdRead = overlap === 'read'
+        const action = (quantity) =>
+            state.adapter.action({
+                action: 'quantity',
+                productId: add.productId,
+                itemId: 'line',
+                quantity
+            })
+
+        state.readBasket.mockImplementation(async () => {
+            const snapshot = basket(quantity)
+            if (quantity === 2 && holdRead) {
+                holdRead = false
+                started.resolve()
+                await release.promise
+            }
+            return snapshot
+        })
+        state.writeBasket.mockImplementation(async (request) => {
+            quantity = request.quantity
+            if (quantity === 2 && overlap === 'write') {
+                started.resolve()
+                await release.promise
+            }
+        })
+
+        const first = action(2)
+        await started.promise
+        quantity = 3
+        const refresh = state.adapter.refresh()
+        release.resolve()
+
+        expect(await first).toMatchObject({ok: true, cart: {items: [{quantity: 3}]}})
+        await refresh
+        expect(await action(4)).toMatchObject({ok: true, cart: {items: [{quantity: 4}]}})
+        expect(state.writeBasket.mock.calls.map(([request]) => request.quantity)).toEqual([2, 4])
+    }
+)
+
 it('discards a stale read after a storefront change and publishes the new authoritative cart', async () => {
     const state = setup()
     const old = deferred()
