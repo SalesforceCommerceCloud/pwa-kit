@@ -2295,6 +2295,26 @@ describe('ShopperAgent Component', () => {
                 delete window.CimulateMessaging
             })
 
+            test.each(['agent', 'direct'])(
+                'passes the current shopper ID to a new conversation in %s cart mode',
+                async (cartTransport) => {
+                    renderCommerceClient({cc_cartTransport: cartTransport})
+                    seedAuthLinkStorage()
+                    const setHiddenPrechatFields = jest.fn()
+                    await act(async () => {
+                        window.dispatchEvent(
+                            new CustomEvent('onCimulateWidgetReady', {
+                                cancelable: true,
+                                detail: {setHiddenPrechatFields}
+                            })
+                        )
+                    })
+
+                    expect(setHiddenPrechatFields).toHaveBeenCalledWith({UsId: 'test-usid'})
+                    await waitFor(() => expect(mockCallTokenBridge).toHaveBeenCalled())
+                }
+            )
+
             test('links a resumed conversation when the widget persisted JWT and conversationId only to localStorage', async () => {
                 // Widget 1.34.0+ writes cim_af_conv_* and cim_af_ct_* only to
                 // localStorage. sessionStorage is intentionally left empty here

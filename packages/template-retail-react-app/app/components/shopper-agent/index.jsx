@@ -1048,16 +1048,19 @@ const CommerceClientAgentWindow = ({
      * Trigger 1 — new Commerce Client conversation.
      * `onCimulateWidgetReady` is a cancelable handshake the widget dispatches
      * ONLY when it creates a NEW conversation (not on sessionStorage resume).
-     * We use it purely as the "new conversation identity" signal and run the
-     * link asynchronously — we do NOT call preventDefault()/done() here, so the
-     * widget proceeds immediately; the JWT poll in performAuthLink waits for the
-     * new conversation's token to land.
+     * Supply the current shopper ID before the widget creates the conversation
+     * so typed cart actions use the storefront basket. Auth-link runs asynchronously.
      */
     useEffect(() => {
         if (!isCommerceClientReady) {
             return
         }
-        const handleWidgetReady = () => {
+        const handleWidgetReady = (event) => {
+            const {usid: currentUsid} = identityRef.current
+            if (currentUsid) {
+                event.detail?.setHiddenPrechatFields?.({UsId: currentUsid})
+            }
+
             // Clear-chat can dispatch this event before storage rotates. Wait for
             // the new token rather than authenticating the previous conversation.
             const excludedJWT =
