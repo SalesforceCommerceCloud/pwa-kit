@@ -4,21 +4,23 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import {
-    createSharePreviewMiddleware,
-    hasPreviewContext,
-    SHARE_PREVIEW_QUERY_PARAM
-} from './share-preview'
+import {createSharePreviewMiddleware, SHARE_PREVIEW_QUERY_PARAM} from './share-preview'
 
 const JWT_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjE5NDI0MDB9.MOCK'
 
-const createReq = ({query, originalUrl} = {}) => ({
-    query: query === undefined ? {[SHARE_PREVIEW_QUERY_PARAM]: JWT_TOKEN} : query,
-    originalUrl: originalUrl || `/some/path?${SHARE_PREVIEW_QUERY_PARAM}=${JWT_TOKEN}`
-})
+const createReq = ({query, originalUrl} = {}) => {
+    const url = originalUrl || `/some/path?${SHARE_PREVIEW_QUERY_PARAM}=${JWT_TOKEN}`
+    return {
+        query: query === undefined ? {[SHARE_PREVIEW_QUERY_PARAM]: JWT_TOKEN} : query,
+        originalUrl: url,
+        url,
+        headers: {}
+    }
+}
 
 const createRes = () => ({
-    redirect: jest.fn()
+    redirect: jest.fn(),
+    set: jest.fn()
 })
 
 describe('createSharePreviewMiddleware', () => {
@@ -154,6 +156,54 @@ describe('createSharePreviewMiddleware', () => {
         })
     })
 
+    describe('cache control', () => {
+        test('should set Cache-Control: no-store on redirect after apply', async () => {
+            await middleware(createReq(), res, next)
+
+            expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
+        })
+
+        test('should set Cache-Control: no-store on redirect for empty param', async () => {
+            const req = createReq({
+                query: {[SHARE_PREVIEW_QUERY_PARAM]: ''},
+                originalUrl: `/product/123?${SHARE_PREVIEW_QUERY_PARAM}=`
+            })
+
+            await middleware(req, res, next)
+
+            expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
+        })
+    })
+
+    describe('error handling', () => {
+        test('should call next() gracefully when URL is malformed', async () => {
+            const req = {
+                query: {[SHARE_PREVIEW_QUERY_PARAM]: ''},
+                originalUrl: 'http://[invalid',
+                url: 'http://[invalid',
+                headers: {}
+            }
+
+            await middleware(req, res, next)
+
+            expect(next).toHaveBeenCalledTimes(1)
+            expect(next).toHaveBeenCalledWith()
+        })
+
+        test('should redirect to / when URL is malformed but token is present', async () => {
+            const req = {
+                query: {[SHARE_PREVIEW_QUERY_PARAM]: JWT_TOKEN},
+                originalUrl: 'http://[invalid',
+                url: 'http://[invalid',
+                headers: {}
+            }
+
+            await middleware(req, res, next)
+
+            expect(res.redirect).toHaveBeenCalledWith(302, '/')
+        })
+    })
+
     describe('fallback logger', () => {
         test('should use console.warn when no logger is provided', async () => {
             const consoleSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
@@ -171,20 +221,5 @@ describe('createSharePreviewMiddleware', () => {
             )
             consoleSpy.mockRestore()
         })
-    })
-})
-
-describe('hasPreviewContext', () => {
-    test('should return true when the query param is present', () => {
-        expect(hasPreviewContext({query: {[SHARE_PREVIEW_QUERY_PARAM]: 'token'}})).toBe(true)
-    })
-
-    test('should return false when the query param is absent', () => {
-        expect(hasPreviewContext({query: {}})).toBe(false)
-        expect(hasPreviewContext({query: {other: 'value'}})).toBe(false)
-    })
-
-    test('should return false when the query param is empty', () => {
-        expect(hasPreviewContext({query: {[SHARE_PREVIEW_QUERY_PARAM]: ''}})).toBe(false)
     })
 })
