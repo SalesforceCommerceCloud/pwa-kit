@@ -37,6 +37,8 @@ import {getCommerceClientOverridesCspSources} from './utils/commerce-client-over
 import {ShopperLogin, ShopperOrders, helpers} from 'commerce-sdk-isomorphic'
 // eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
 import {getSiteByReference} from './utils/site-utils.js'
+// eslint-disable-next-line no-relative-import-paths/no-relative-import-paths
+import {sharePreviewMiddleware} from './middlewares/share-preview.js'
 
 const config = getConfig()
 
@@ -1172,6 +1174,7 @@ const {handler} = runtime.createHandler(options, (app) => {
         res.redirect(302, `/${req.params.site}/${defaultLocale}/preview/component${search}`)
     })
 
+    app.get('*', sharePreviewMiddleware)
     app.get('*', runtime.render)
 })
 // SSR requires that we export a single handler function called 'get', that
