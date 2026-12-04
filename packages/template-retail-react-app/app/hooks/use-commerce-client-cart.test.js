@@ -20,6 +20,7 @@ const mockBasket = (quantity = 1) => ({
 let mockCustomerId = 'shopper-a'
 let mockHttpOnly = false
 const mockGetTokenWhenReady = jest.fn()
+const mockRefetchCustomerBaskets = jest.fn()
 const mockCustomerKey = (customerId) => [
     '/commerce-sdk-react',
     '/organizations/',
@@ -52,7 +53,7 @@ jest.mock('@salesforce/commerce-sdk-react', () => ({
     useCustomerBaskets: ({parameters: {customerId}}) =>
         jest.requireActual('@tanstack/react-query').useQuery({
             queryKey: mockCustomerKey(customerId),
-            queryFn: jest.fn(),
+            queryFn: mockRefetchCustomerBaskets,
             enabled: false,
             initialData: {baskets: [mockBasket()], total: 1}
         })
@@ -66,9 +67,9 @@ jest.mock('@salesforce/retail-react-app/app/hooks/use-multi-site', () => ({
 }))
 let queryClient
 let update
-const setup = () =>
+const setup = (initialProps = {transport: 'direct', ready: true}) =>
     renderHook((props) => useCommerceClientCart(props), {
-        initialProps: {enabled: true, ready: true},
+        initialProps,
         wrapper: ({children}) => (
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
         )
@@ -326,7 +327,7 @@ it('does not publish an old shopper response into the new cache', async () => {
     await waitFor(() => expect(release).toBeDefined())
     mockCustomerId = 'shopper-b'
     mockApi.shopperBasketsV2.getBasket.mockResolvedValue(mockBasket(7))
-    rerender({enabled: true, ready: true})
+    rerender({transport: 'direct', ready: true})
     await act(async () => {
         release(mockBasket(99))
         await pending
@@ -371,24 +372,37 @@ it('uncertain writes are not retried and only View Cart can recover editing', as
     expect(mockApi.shopperBasketsV2.addItemToBasket).toHaveBeenCalledTimes(2)
 })
 
-it('agent mode installs no direct action listener or basket reads', async () => {
-    const {unmount} = setup()
-    unmount()
-    mockApi.shopperCustomers.getCustomerBaskets.mockClear()
-    renderHook(() => useCommerceClientCart({enabled: false, ready: true}), {
-        wrapper: ({children}) => (
-            <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-        )
-    })
+it('refreshes the storefront basket on agent cart updates only while the widget is ready', async () => {
+    const props = {transport: 'agent', ready: true}
+    const {rerender, unmount} = setup({...props, ready: false})
+    const notify = () => act(() => window.dispatchEvent(new CustomEvent('cimulate:cart-update')))
+    notify()
+    expect(mockRefetchCustomerBaskets).not.toHaveBeenCalled()
+
+    rerender(props)
+    const updated = {baskets: [mockBasket(3)], total: 1}
+    mockRefetchCustomerBaskets.mockResolvedValue(updated)
+    notify()
+    await waitFor(() =>
+        expect(queryClient.getQueryData(mockCustomerKey('shopper-a'))).toEqual(updated)
+    )
+    expect(mockRefetchCustomerBaskets).toHaveBeenCalledTimes(1)
+    expect(update).not.toHaveBeenCalled()
+
+    const respond = jest.fn()
     act(() =>
         window.dispatchEvent(
             new CustomEvent('cimulate:cart-action', {
-                detail: {action: 'add', productId: 'variant', quantity: 1, respond: jest.fn()}
+                detail: {action: 'add', productId: 'variant', quantity: 1, respond}
             })
         )
     )
     expect(mockApi.shopperBasketsV2.addItemToBasket).not.toHaveBeenCalled()
     expect(mockApi.shopperCustomers.getCustomerBaskets).not.toHaveBeenCalled()
+    expect(respond).not.toHaveBeenCalled()
+    unmount()
+    notify()
+    expect(mockRefetchCustomerBaskets).toHaveBeenCalledTimes(1)
 })
 
 it('creates a basket in the active currency only when adding to an empty cart', async () => {

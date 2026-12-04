@@ -616,11 +616,11 @@ const toOptionalWidgetBoolean = (value) => {
     return normalized === 'true'
 }
 
-const CommerceClientCart = ({ready}) => {
-    useCommerceClientCart({enabled: true, ready})
+const CommerceClientCart = ({transport, ready}) => {
+    useCommerceClientCart({transport, ready})
     return null
 }
-CommerceClientCart.propTypes = {ready: PropTypes.bool}
+CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: PropTypes.bool}
 
 /**
  * Internal component that renders the Commerce Client messaging widget.
@@ -1254,9 +1254,10 @@ const CommerceClientAgentWindow = ({
 
     return (
         <>
-            {normalizeCartTransport(cc_cartTransport) === 'direct' && (
-                <CommerceClientCart ready={isCommerceClientReady} />
-            )}
+            <CommerceClientCart
+                transport={widgetOptions.cartTransport}
+                ready={isCommerceClientReady}
+            />
             <div id={commerceClientElementId} data-testid="commerce-client-agent-widget" />
             {/* Gate the FAB on bundle load; before injection there is no widget for its click to reach. */}
             {showFab && scriptLoadStatus?.loaded && !scriptLoadStatus?.error && (

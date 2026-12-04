@@ -235,7 +235,7 @@ export const createCommerceClientCart = ({
         let sent = false
 
         const run = async () => {
-            const version = revision
+            let version = revision
             const checkActive = () => {
                 if (!active || performance.now() >= expiresAt) throw new Error(TIMED_OUT)
                 if (!valid(identity, epoch, version)) throw new Error(SHOPPER_CHANGED)
@@ -282,8 +282,13 @@ export const createCommerceClientCart = ({
                 } finally {
                     if (sent) pendingWrites--
                 }
-                checkActive()
-                basket = await readBasket(identity)
+                // A storefront refresh can supersede the basket read after a confirmed write.
+                // Read the latest revision without resending the mutation.
+                do {
+                    version = revision
+                    checkActive()
+                    basket = await readBasket(identity)
+                } while (version !== revision)
                 checkActive()
                 if (couponCode) {
                     const added = findAddedCoupon(priorBasket, {

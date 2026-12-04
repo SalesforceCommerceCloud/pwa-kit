@@ -32,7 +32,8 @@ const pushCartToWidget = (cart) => window.CimulateMessaging?.eventHandlers?.cart
 
 // Raw SDK writes bypass React Query's automatic cache updates: an old shopper's
 // response must never enter the current shopper's cache. There is no write retry.
-const useCommerceClientCart = ({enabled, ready}) => {
+const useCommerceClientCart = ({transport, ready}) => {
+    const direct = transport === 'direct'
     const api = useCommerceApi()
     const {getTokenWhenReady} = useAccessToken()
     const {enableHttpOnlySessionCookies} = useConfig()
@@ -50,9 +51,9 @@ const useCommerceClientCart = ({enabled, ready}) => {
         usid
     ])
     const queryClient = useQueryClient()
-    const {data} = useCustomerBaskets(
+    const {data, refetch} = useCustomerBaskets(
         {parameters: {customerId}},
-        {enabled: enabled && Boolean(customerId)}
+        {enabled: direct && Boolean(customerId)}
     )
     const basket = data?.baskets?.find((entry) => !entry.temporaryBasket)
     const publishedRef = useRef()
@@ -208,19 +209,27 @@ const useCommerceClientCart = ({enabled, ready}) => {
     )
 
     useEffect(() => {
-        if (!enabled) return undefined
+        if (!direct) return undefined
         adapter.reset()
         if (ready) adapter.refresh().catch(() => {})
         return () => adapter.reset()
-    }, [adapter, enabled, ready, identity])
+    }, [adapter, direct, ready, identity])
 
     useEffect(() => {
-        if (!enabled || !ready || basketVersion(basket) === publishedRef.current) return
+        if (!direct || !ready || basketVersion(basket) === publishedRef.current) return
         adapter.refresh().catch(() => {})
-    }, [adapter, basket, enabled, ready])
+    }, [adapter, basket, direct, ready])
+
+    // Agent cart actions write server-side. Refresh the same query used by the cart page and badge.
+    useEffect(() => {
+        if (direct || !ready || !customerId) return undefined
+        const refreshStorefront = () => refetch()
+        window.addEventListener(CART_UPDATE_EVENT, refreshStorefront)
+        return () => window.removeEventListener(CART_UPDATE_EVENT, refreshStorefront)
+    }, [direct, ready, customerId, refetch])
 
     useEffect(() => {
-        if (!enabled || !ready) return undefined
+        if (!direct || !ready) return undefined
         const handleAction = (event) => {
             const request = event.detail
             if (typeof request?.respond !== 'function') return
@@ -235,7 +244,7 @@ const useCommerceClientCart = ({enabled, ready}) => {
             window.removeEventListener(CART_UPDATE_EVENT, refresh)
             window.removeEventListener(CART_CHANGED_EVENT, refresh)
         }
-    }, [adapter, enabled, ready])
+    }, [adapter, direct, ready])
 }
 
 export default useCommerceClientCart
