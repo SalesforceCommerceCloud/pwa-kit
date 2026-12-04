@@ -167,6 +167,7 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useTheme} from '@salesforce/retail-react-app/app/components/shared/ui'
 import useCommerceClientMessaging from '@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
+import useCommerceClientCart from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart'
 import {attachAgentProductLinkRouting} from '@salesforce/retail-react-app/app/utils/shopper-agent-product-links'
 
 // Get mocked functions
@@ -1569,6 +1570,9 @@ describe('ShopperAgent Component', () => {
                 cc_cartTransport: 'direct',
                 cc_storefrontCartPageUrl: '/embedded-cart'
             })
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'direct'})
+            )
             expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({
@@ -1579,6 +1583,9 @@ describe('ShopperAgent Component', () => {
         })
         test('defaults to agent transport and ignores cart iframe configuration in agent mode', () => {
             renderCommerceClient({cc_storefrontCartPageUrl: '/embedded-cart'})
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'agent'})
+            )
             expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({cartTransport: 'agent', storefrontCartPageUrl: ''})
