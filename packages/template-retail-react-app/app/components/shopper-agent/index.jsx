@@ -6,6 +6,11 @@
  */
 
 import React, {useEffect, useRef, useMemo} from 'react'
+import useCommerceClientCart from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart'
+import {
+    normalizeCartTransport,
+    normalizeCartPageUrl
+} from '@salesforce/retail-react-app/app/utils/commerce-client-cart'
 import {defineMessage, useIntl} from 'react-intl'
 import useScript from '@salesforce/retail-react-app/app/hooks/use-script'
 import {
@@ -611,6 +616,12 @@ const toOptionalWidgetBoolean = (value) => {
     return normalized === 'true'
 }
 
+const CommerceClientCart = ({transport, ready}) => {
+    useCommerceClientCart({transport, ready})
+    return null
+}
+CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: PropTypes.bool}
+
 /**
  * Internal component that renders the Commerce Client messaging widget.
  *
@@ -708,7 +719,9 @@ const CommerceClientAgentWindow = ({
         cc_showProductDescription,
         cc_showProductCaptions,
         cc_promptsConfig,
-        cc_enablePageContext
+        cc_enablePageContext,
+        cc_cartTransport,
+        cc_storefrontCartPageUrl
     } = commerceAgentConfiguration
 
     const navigate = useNavigation()
@@ -1035,16 +1048,19 @@ const CommerceClientAgentWindow = ({
      * Trigger 1 — new Commerce Client conversation.
      * `onCimulateWidgetReady` is a cancelable handshake the widget dispatches
      * ONLY when it creates a NEW conversation (not on sessionStorage resume).
-     * We use it purely as the "new conversation identity" signal and run the
-     * link asynchronously — we do NOT call preventDefault()/done() here, so the
-     * widget proceeds immediately; the JWT poll in performAuthLink waits for the
-     * new conversation's token to land.
+     * Supply the current shopper ID before the widget creates the conversation
+     * so typed cart actions use the storefront basket. Auth-link runs asynchronously.
      */
     useEffect(() => {
         if (!isCommerceClientReady) {
             return
         }
-        const handleWidgetReady = () => {
+        const handleWidgetReady = (event) => {
+            const {usid: currentUsid} = identityRef.current
+            if (currentUsid) {
+                event.detail?.setHiddenPrechatFields?.({UsId: currentUsid})
+            }
+
             // Clear-chat can dispatch this event before storage rotates. Wait for
             // the new token rather than authenticating the previous conversation.
             const excludedJWT =
@@ -1184,7 +1200,12 @@ const CommerceClientAgentWindow = ({
             showProductDescription: toOptionalWidgetBoolean(cc_showProductDescription),
             showProductCaptions: toOptionalWidgetBoolean(cc_showProductCaptions),
             promptsConfig: cc_promptsConfig,
-            enablePageContext: toOptionalWidgetBoolean(cc_enablePageContext)
+            enablePageContext: toOptionalWidgetBoolean(cc_enablePageContext),
+            cartTransport: normalizeCartTransport(cc_cartTransport),
+            storefrontCartPageUrl:
+                normalizeCartTransport(cc_cartTransport) === 'direct'
+                    ? normalizeCartPageUrl(cc_storefrontCartPageUrl)
+                    : ''
         }),
         [
             commerceClientElementId,
@@ -1222,7 +1243,9 @@ const CommerceClientAgentWindow = ({
             cc_showProductDescription,
             cc_showProductCaptions,
             cc_promptsConfig,
-            cc_enablePageContext
+            cc_enablePageContext,
+            cc_cartTransport,
+            cc_storefrontCartPageUrl
         ]
     )
 
@@ -1231,6 +1254,10 @@ const CommerceClientAgentWindow = ({
 
     return (
         <>
+            <CommerceClientCart
+                transport={widgetOptions.cartTransport}
+                ready={isCommerceClientReady}
+            />
             <div id={commerceClientElementId} data-testid="commerce-client-agent-widget" />
             {/* Gate the FAB on bundle load; before injection there is no widget for its click to reach. */}
             {showFab && scriptLoadStatus?.loaded && !scriptLoadStatus?.error && (
