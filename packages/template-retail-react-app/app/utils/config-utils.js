@@ -43,6 +43,7 @@ export const getCommerceAgentConfig = () => {
         cc_enableEscalationToAgent: 'false',
         cc_enableDownloadTranscript: 'true',
         cc_enableImageUpload: 'false',
+        cc_enableFeedback: 'false',
         cc_theme: {preset: 'legacy', density: 'compact', shape: 'sharp', elevation: 'flat'}
     }
     return {...defaults, ...getConfig().app.commerceAgent}

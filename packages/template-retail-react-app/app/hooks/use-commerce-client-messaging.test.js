@@ -32,15 +32,16 @@ const messagingFields = {
 }
 
 // The widget always receives capabilitiesVersion (defaults to '65') plus the
-// escalation/transcript toggles (default true) and the image-upload toggle
-// (default false) when the caller omits them, so the expected messagingConfig
-// includes them.
+// escalation/transcript toggles (default true) and the image-upload and
+// feedback toggles (default false) when the caller omits them, so the expected
+// messagingConfig includes them.
 const expectedMessagingConfig = {
     ...messagingFields,
     capabilitiesVersion: DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION,
     enableEscalationToAgent: true,
     enableDownloadTranscript: true,
-    enableImageUpload: false
+    enableImageUpload: false,
+    enableFeedback: false
 }
 
 describe('injectCommerceClientWidget', () => {
@@ -207,6 +208,29 @@ describe('injectCommerceClientWidget', () => {
                 messagingConfig: {
                     ...expectedMessagingConfig,
                     enableImageUpload: true
+                }
+            })
+        )
+    })
+
+    test('defaults the feedback toggle to false in messagingConfig', () => {
+        injectCommerceClientWidget(messagingFields)
+
+        const {messagingConfig} = mockInject.mock.calls[0][0]
+        expect(messagingConfig.enableFeedback).toBe(false)
+    })
+
+    test('forwards the feedback toggle when enabled', () => {
+        injectCommerceClientWidget({
+            ...messagingFields,
+            enableFeedback: true
+        })
+
+        expect(mockInject).toHaveBeenCalledWith(
+            expect.objectContaining({
+                messagingConfig: {
+                    ...expectedMessagingConfig,
+                    enableFeedback: true
                 }
             })
         )
