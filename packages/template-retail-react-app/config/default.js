@@ -145,8 +145,8 @@ module.exports = {
             // Optional: pass `cc_showProductCaptions` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
             // forwarded as the boolean `messagingConfig.showProductCaptions`.
             // Optional: pass `cc_enableOrderTracking` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
-            // forwarded as the boolean `messagingConfig.enableOrderTracking`. Requires
-            // `cc_capabilitiesVersion` >= '66' so the guest lookup details reach the agent.
+            // forwarded as the boolean `messagingConfig.enableOrderTracking`. The guest order
+            // lookup also needs `cc_capabilitiesVersion` >= '66', or SCRT2 drops the email and ZIP.
             // Optional: pass `cc_promptsConfig` (object) via COMMERCE_AGENT_SETTINGS to configure the
             // prompts extension. Forwarded as `promptsConfig`; requires `isOpen`, `isInline`, and
             // `elementId` to mount, plus optional fields like `staticQuestions` and `promptsDisplay`.
