@@ -67,6 +67,7 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useStoreLocatorModal} from '@salesforce/retail-react-app/app/hooks/use-store-locator'
 import {useUpdateShopperContext} from '@salesforce/retail-react-app/app/hooks/use-update-shopper-context'
+import {useApplyPreviewContext} from '@salesforce/retail-react-app/app/hooks/use-apply-preview-context'
 import {useAttribution} from '@salesforce/retail-react-app/app/hooks/use-attribution'
 
 // HOCs
@@ -307,6 +308,9 @@ const StorefrontApp = (props) => {
             setIsOnline(isOnline)
         })
     }, [])
+
+    // Apply share-preview context from the cookie set by the Express middleware
+    useApplyPreviewContext()
 
     // Handle updating the shopper context
     useUpdateShopperContext()

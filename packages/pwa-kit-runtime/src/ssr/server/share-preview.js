@@ -9,11 +9,6 @@ import {parseRequestUrl} from '../../utils/ssr-server/utils'
 
 export const SHARE_PREVIEW_QUERY_PARAM = 'previewContext'
 
-const fallbackLogger = {
-    info: (msg, meta) => console.info(msg, meta),
-    warn: (msg, meta) => console.warn(msg, meta)
-}
-
 function buildCleanUrl(req) {
     try {
         const {pathname, search} = parseRequestUrl(req)
@@ -36,10 +31,20 @@ function hasParam(req) {
     }
 }
 
-export function createSharePreviewMiddleware(options) {
-    return async (req, res, next) => {
+/**
+ * Express middleware that guards the previewContext query param.
+ * - Disabled in production
+ * - Strips empty/invalid tokens via redirect
+ * - Valid tokens pass through to the React layer for processing
+ */
+export function createSharePreviewMiddleware() {
+    return (req, res, next) => {
         try {
             if (process.env.DEPLOY_TARGET === 'production') {
+                if (hasParam(req)) {
+                    res.set('Cache-Control', 'no-store')
+                    return res.redirect(302, buildCleanUrl(req))
+                }
                 return next()
             }
 
@@ -52,23 +57,7 @@ export function createSharePreviewMiddleware(options) {
                 return next()
             }
 
-            const logger = options.getLogger?.(req) ?? fallbackLogger
-
-            try {
-                await options.applyPreviewContext(req, token)
-                logger.info('SharePreview: applied successfully')
-            } catch (error) {
-                const normalized =
-                    error instanceof Error
-                        ? {message: error.message, stack: error.stack}
-                        : {value: error}
-                logger.warn('SharePreview: apply failed, redirecting to strip invalid token', {
-                    error: normalized
-                })
-            }
-
-            res.set('Cache-Control', 'no-store')
-            return res.redirect(302, buildCleanUrl(req))
+            return next()
         } catch (error) {
             return next(error)
         }
