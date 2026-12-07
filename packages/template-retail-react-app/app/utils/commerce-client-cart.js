@@ -185,6 +185,7 @@ export const createCommerceClientCart = ({
 }) => {
     let generation = 0
     let revision = 0
+    let lastActionCartRevision
     let queue = Promise.resolve()
     let uncertain = false
     let pendingWrites = 0
@@ -215,7 +216,9 @@ export const createCommerceClientCart = ({
         const epoch = generation
         const version = ++revision
         const result = queue.then(async () => {
-            if (!valid(identity, epoch, version)) return
+            // An action may already have returned this refresh's basket to the widget.
+            // Pushing it again can supersede the shopper's next edit.
+            if (!valid(identity, epoch, version) || version === lastActionCartRevision) return
             try {
                 // Only background reads push. Widget actions receive their cart through respond().
                 return await deadline(read(identity, epoch, version, pushCart))
@@ -302,6 +305,7 @@ export const createCommerceClientCart = ({
             const cart = publish(basket, identity)
             if (couponError) return {ok: false, error: couponError}
             if (!isWrite) uncertain = false
+            lastActionCartRevision = version
             return {ok: true, cart}
         }
 

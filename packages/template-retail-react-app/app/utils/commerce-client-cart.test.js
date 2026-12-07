@@ -52,6 +52,7 @@ const setup = () => {
     const readBasket = jest.fn().mockResolvedValue(basket())
     const writeBasket = jest.fn().mockResolvedValue(basket(3))
     const publish = jest.fn((value) => mapBasketToWidgetCart(value))
+    const pushCart = jest.fn()
     const clear = jest.fn()
     const adapter = createCommerceClientCart({
         getIdentity: () => identity,
@@ -61,6 +62,7 @@ const setup = () => {
             return writeBasket(request, basket, identity)
         },
         publish,
+        pushCart,
         clear,
         timeoutMs: 50
     })
@@ -69,6 +71,7 @@ const setup = () => {
         readBasket,
         writeBasket,
         publish,
+        pushCart,
         clear,
         changeShopper: () => {
             identity = 'shopper-b'
@@ -337,7 +340,7 @@ it('clears the widget and discards reads and queued writes from the previous sho
 })
 
 it.each(['write', 'read'])(
-    'accepts the next quantity edit after a storefront refresh during the %s',
+    'accepts the next quantity edit without pushing the refresh already handled during the %s',
     async (overlap) => {
         const state = setup()
         const started = deferred()
@@ -376,11 +379,36 @@ it.each(['write', 'read'])(
         release.resolve()
 
         expect(await first).toMatchObject({ok: true, cart: {items: [{quantity: 3}]}})
+        const next = action(4)
         await refresh
-        expect(await action(4)).toMatchObject({ok: true, cart: {items: [{quantity: 4}]}})
+        expect(await next).toMatchObject({ok: true, cart: {items: [{quantity: 4}]}})
+        expect(state.pushCart).not.toHaveBeenCalled()
         expect(state.writeBasket.mock.calls.map(([request]) => request.quantity)).toEqual([2, 4])
+
+        quantity = 5
+        await state.adapter.refresh()
+        expect(state.pushCart).toHaveBeenCalledTimes(1)
+        expect(state.pushCart.mock.calls[0][0].items[0].quantity).toBe(5)
     }
 )
+
+it('pushes a queued refresh when an ineligible coupon response does not include the cart', async () => {
+    const state = setup()
+    const retained = {...basket(), couponItems: [ineligibleCoupon]}
+    state.readBasket.mockResolvedValueOnce(basket()).mockResolvedValue(retained)
+    let refresh
+    state.writeBasket.mockImplementationOnce(async () => {
+        refresh = state.adapter.refresh()
+        return retained
+    })
+
+    expect(await state.adapter.action({action: 'coupon', code: 'SHOES'})).toEqual({
+        ok: false,
+        error: expect.stringContaining('does not apply')
+    })
+    await refresh
+    expect(state.pushCart).toHaveBeenCalledWith(mapBasketToWidgetCart(retained))
+})
 
 it('discards a stale read after a storefront change and publishes the new authoritative cart', async () => {
     const state = setup()
