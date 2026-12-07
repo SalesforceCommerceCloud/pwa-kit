@@ -1,4 +1,5 @@
 ## v3.22.0-dev
+- Add Node 26 support to the generated project's `package.json` `engines`.
 - [Breaking] Generated projects no longer include Salesforce Payments. `app.sfPayments`, payment-gateway Content Security Policy entries, and `/api/payment-metadata` are removed from the config and `ssr.js` templates.
 - [Bugfix] Include disabled-by-default token-response cache workaround configuration and request-class gating in generated storefronts.
 - [Docs] Remove the obsolete WIP warning from the generated `enableHttpOnlySessionCookies` configuration; production support starts with PWA Kit 3.19 and the feature remains opt-in. [#4116](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4116)

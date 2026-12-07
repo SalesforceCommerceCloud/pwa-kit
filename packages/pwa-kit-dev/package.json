@@ -118,7 +118,7 @@
     "@types/archiver": "^6.0.0",
     "@types/fs-extra": "~11.0.1",
     "@types/git-rev-sync": "~2.0.0",
-    "@types/node": "~16.0.3",
+    "@types/node": "~24.19.4",
     "@types/node-fetch": "~2.6.3",
     "@types/validator": "~13.7.14",
     "internal-lib-build": "3.22.0-dev",
@@ -141,7 +141,7 @@
     }
   },
   "engines": {
-    "node": "^18.0.0 || ^20.0.0 || ^22.0.0 || ^24.0.0",
+    "node": "^18.0.0 || ^20.0.0 || ^22.0.0 || ^24.0.0 || ^26.0.0",
     "npm": "^9.0.0 || ^10.0.0 || ^11.0.0"
   },
   "publishConfig": {
