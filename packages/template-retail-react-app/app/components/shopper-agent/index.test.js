@@ -67,8 +67,8 @@ const mockEmbeddedService = {
 // Mock window.embeddedservice_bootstrap
 Object.defineProperty(window, 'embeddedservice_bootstrap', {
     value: mockEmbeddedService,
-    configurable: true,
-    writable: true
+    writable: true,
+    configurable: true
 })
 
 // Mock the useScript hook
