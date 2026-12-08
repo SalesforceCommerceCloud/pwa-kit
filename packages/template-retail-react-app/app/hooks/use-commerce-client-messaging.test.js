@@ -31,7 +31,7 @@ const messagingFields = {
     esDeveloperName: 'My_Embedded_Service'
 }
 
-// The widget always receives capabilitiesVersion (defaults to '65') plus the
+// The widget always receives capabilitiesVersion (defaults to '66') plus the
 // escalation/transcript toggles (default true) and the image-upload toggle
 // (default false) when the caller omits them, so the expected messagingConfig
 // includes them.
@@ -163,7 +163,7 @@ describe('injectCommerceClientWidget', () => {
         expect(mockInject.mock.calls[0][0].messagingConfig).not.toHaveProperty('routingAttributes')
     })
 
-    test('defaults capabilitiesVersion to 65 in messagingConfig when not provided', () => {
+    test('defaults capabilitiesVersion to 66 in messagingConfig when not provided', () => {
         injectCommerceClientWidget(messagingFields)
 
         expect(mockInject.mock.calls[0][0].messagingConfig.capabilitiesVersion).toBe(
@@ -341,6 +341,25 @@ describe('injectCommerceClientWidget', () => {
         )
         // showProductCaptions is a messagingConfig field, never a top-level widget option.
         expect(mockInject.mock.calls[0][0]).not.toHaveProperty('showProductCaptions')
+    })
+
+    test.each([true, false])('nests enableOrderTracking=%s inside messagingConfig', (value) => {
+        injectCommerceClientWidget({...messagingFields, enableOrderTracking: value})
+
+        expect(mockInject).toHaveBeenCalledWith(
+            expect.objectContaining({
+                messagingConfig: {...expectedMessagingConfig, enableOrderTracking: value}
+            })
+        )
+        expect(mockInject.mock.calls[0][0]).not.toHaveProperty('enableOrderTracking')
+    })
+
+    test('omits enableOrderTracking from messagingConfig when unset', () => {
+        injectCommerceClientWidget(messagingFields)
+
+        expect(mockInject.mock.calls[0][0].messagingConfig).not.toHaveProperty(
+            'enableOrderTracking'
+        )
     })
 
     test('forwards boolean widget flags even when set to false', () => {

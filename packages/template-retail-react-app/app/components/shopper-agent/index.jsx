@@ -643,9 +643,10 @@ CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: P
  * @param {string} props.commerceAgentConfiguration.salesforceOrgId - Salesforce org ID (passed to `messagingConfig.orgId`)
  * @param {string} [props.commerceAgentConfiguration.cc_esDeveloperName] - Embedded Service developer name
  * @param {string} [props.commerceAgentConfiguration.embeddedServiceName] - Fallback for `cc_esDeveloperName`
- * @param {string} [props.commerceAgentConfiguration.cc_capabilitiesVersion] - Embedded Messaging capabilities version passed to `messagingConfig.capabilitiesVersion` (defaults to '65')
+ * @param {string} [props.commerceAgentConfiguration.cc_capabilitiesVersion] - Embedded Messaging capabilities version passed to `messagingConfig.capabilitiesVersion` (defaults to '66')
  * @param {string} [props.commerceAgentConfiguration.cc_enableEscalationToAgent] - When 'true', lets shoppers escalate to a human agent; forwarded as `messagingConfig.enableEscalationToAgent`. Defaults to 'false'
  * @param {string} [props.commerceAgentConfiguration.cc_enableDownloadTranscript] - 'true' (default) lets shoppers download the chat transcript; forwarded as `messagingConfig.enableDownloadTranscript`
+ * @param {string} [props.commerceAgentConfiguration.cc_enableOrderTracking] - When 'true', shows the order lookup form and order status blocks in the chat; forwarded as `messagingConfig.enableOrderTracking`. Unset leaves the widget default (off). The guest order lookup also needs `cc_capabilitiesVersion` of '66' or higher: below that, SCRT2 drops the email and ZIP the form sends
  * @param {string} [props.commerceAgentConfiguration.cc_enableImageUpload] - When 'true', lets shoppers upload images in the chat; forwarded as `messagingConfig.enableImageUpload`. Requires a Commerce Client bundle that supports image upload. Defaults to 'false'
  * @param {string} [props.commerceAgentConfiguration.cc_cdnVersion] - Cimulate CDN bundle version (e.g. '1.18.0'); resolved into the full messaging bundle URL
  * @param {string} [props.commerceAgentConfiguration.commerceClientScriptSourceUrl] - Explicit bundle URL override (local dev / self-hosting); wins over cc_cdnVersion
@@ -719,6 +720,7 @@ const CommerceClientAgentWindow = ({
         cc_showProductDescription,
         cc_showProductCaptions,
         cc_promptsConfig,
+        cc_enableOrderTracking,
         cc_enablePageContext,
         cc_cartTransport,
         cc_storefrontCartPageUrl
@@ -1200,6 +1202,7 @@ const CommerceClientAgentWindow = ({
             showProductDescription: toOptionalWidgetBoolean(cc_showProductDescription),
             showProductCaptions: toOptionalWidgetBoolean(cc_showProductCaptions),
             promptsConfig: cc_promptsConfig,
+            enableOrderTracking: toOptionalWidgetBoolean(cc_enableOrderTracking),
             enablePageContext: toOptionalWidgetBoolean(cc_enablePageContext),
             cartTransport: normalizeCartTransport(cc_cartTransport),
             storefrontCartPageUrl:
@@ -1243,6 +1246,7 @@ const CommerceClientAgentWindow = ({
             cc_showProductDescription,
             cc_showProductCaptions,
             cc_promptsConfig,
+            cc_enableOrderTracking,
             cc_enablePageContext,
             cc_cartTransport,
             cc_storefrontCartPageUrl
