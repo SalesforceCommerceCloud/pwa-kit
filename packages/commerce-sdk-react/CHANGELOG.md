@@ -1,3 +1,6 @@
+## v6.0.0-nightly-20261208080247 (Dec 08, 2026)
+## v6.0.0-dev (Dec 08, 2026)
+## v3.22.0-nightly-20261208080247 (Dec 08, 2026)
 ## v6.0.0-dev
 - [Bugfix] Keep the `usid` request parameter in step with the access token's usid. A token refresh at request time could rotate the usid after `useUsid()` was read during render, so SCAPI rejected the request with a 400 usid mismatch. `parameters.usid` is now reconciled against the token's usid for every query and mutation hook. [#4139](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4139)
 - [Breaking] Remove the Shopper Payments API surface. `usePaymentConfiguration` and the `shopperPayments` client on `CommerceApiProvider` are no longer exported. `ShopperPayments` remains available from `commerce-sdk-isomorphic`.
