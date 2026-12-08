@@ -1581,6 +1581,19 @@ describe('ShopperAgent Component', () => {
             }
         )
 
+        test.each([
+            [undefined, undefined],
+            ['true', true],
+            ['false', false],
+            [true, true]
+        ])('forwards cc_enableOrderTracking %p as %p', (value, expected) => {
+            renderCommerceClient({cc_enableOrderTracking: value})
+            expect(useCommerceClientMessaging).toHaveBeenLastCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableOrderTracking: expected})
+            )
+        })
+
         describe('floating action button gating', () => {
             test('renders the FAB once the bundle has loaded when cc_showFab is true', () => {
                 mockedUseScript.mockReturnValue({loaded: true, error: false})
@@ -1697,12 +1710,12 @@ describe('ShopperAgent Component', () => {
             )
         })
 
-        test('defaults capabilitiesVersion to 65 in the widget options', () => {
+        test('defaults capabilitiesVersion to 66 in the widget options', () => {
             renderCommerceClient()
 
             expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
                 expect.anything(),
-                expect.objectContaining({capabilitiesVersion: '65'})
+                expect.objectContaining({capabilitiesVersion: '66'})
             )
         })
 
