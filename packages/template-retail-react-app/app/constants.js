@@ -297,13 +297,15 @@ export const COMMERCE_CLIENT_OPEN_STATE_KEY = 'commerce-client-agent-open'
  * Default Embedded Messaging capabilities version forwarded to the Commerce Client
  * widget via `messagingConfig.capabilitiesVersion`. Override per environment through the
  * `cc_capabilitiesVersion` field in `COMMERCE_AGENT_SETTINGS`.
+ * Must be '66' or higher: SCRT2 silently drops custom context variables (page context,
+ * guest order lookup details) below it.
  */
-export const DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION = '65'
+export const DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION = '66'
 
 /**
  * Default capabilities version for the inline (embedded) agent widget.
- * Separate from the Commerce Client version because the inline widget
- * requires v66+ for context-variable support.
+ * Same value as the Commerce Client default; kept as its own constant so the two
+ * widgets can be changed independently.
  */
 export const DEFAULT_EMBEDDED_AGENT_CAPABILITIES_VERSION = '66'
 
