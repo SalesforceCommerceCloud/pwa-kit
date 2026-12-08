@@ -118,7 +118,7 @@
     "@types/archiver": "^6.0.0",
     "@types/fs-extra": "~11.0.1",
     "@types/git-rev-sync": "~2.0.0",
-    "@types/node": "~24.19.4",
+    "@types/node": "~18.19.130",
     "@types/node-fetch": "~2.6.3",
     "@types/validator": "~13.7.14",
     "internal-lib-build": "3.22.0-dev",
