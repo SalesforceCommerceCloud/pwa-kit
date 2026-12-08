@@ -24,13 +24,15 @@ export const useApplyPreviewContext = () => {
 
     const previewToken = new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM)
 
-    // This runs as a Suspense query — during SSR prepass it blocks child rendering
+    // Suspense query — during SSR prepass it blocks child rendering
     // until applyPreviewContext completes, ensuring usePage fetches see the applied context.
     const {error} = useApplyPreviewContextQuery(previewToken)
 
-    if (error) {
-        console.error('SharePreview: applyPreviewContext failed', error)
-    }
+    useEffect(() => {
+        if (error) {
+            console.error('SharePreview: applyPreviewContext failed', error?.message || error)
+        }
+    }, [error])
 
     // Client-side: strip the param from the URL and invalidate queries after context is applied
     useEffect(() => {

@@ -20,7 +20,7 @@ const PREVIEW_CONTEXT_PARAM = 'previewContext'
  *
  * @param previewToken - The JWT token from the `previewContext` query param, or null/undefined if not present.
  * @group ShopperExperience
- * @category Mutation
+ * @category Query
  */
 export const useApplyPreviewContext = (previewToken: string | null | undefined) => {
     const client = useCommerceApi(CLIENT_KEYS.SHOPPER_EXPERIENCE)
