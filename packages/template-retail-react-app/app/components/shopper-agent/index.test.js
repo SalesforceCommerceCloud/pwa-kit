@@ -2335,6 +2335,22 @@ describe('ShopperAgent Component', () => {
                 }
             )
 
+            test('links the shopper when the widget supplies a non-function prechat setter', async () => {
+                renderCommerceClient()
+                seedAuthLinkStorage()
+                expect(mockCallTokenBridge).not.toHaveBeenCalled()
+
+                await act(async () => {
+                    window.dispatchEvent(
+                        new CustomEvent('onCimulateWidgetReady', {
+                            detail: {setHiddenPrechatFields: true}
+                        })
+                    )
+                })
+
+                await waitFor(() => expect(mockCallTokenBridge).toHaveBeenCalledTimes(1))
+            })
+
             test('links a resumed conversation when the widget persisted JWT and conversationId only to localStorage', async () => {
                 // Widget 1.34.0+ writes cim_af_conv_* and cim_af_ct_* only to
                 // localStorage. sessionStorage is intentionally left empty here

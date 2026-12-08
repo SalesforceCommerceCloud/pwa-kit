@@ -1059,8 +1059,8 @@ const CommerceClientAgentWindow = ({
         }
         const handleWidgetReady = (event) => {
             const {usid: currentUsid} = identityRef.current
-            if (currentUsid) {
-                event.detail?.setHiddenPrechatFields?.({UsId: currentUsid})
+            if (currentUsid && typeof event.detail?.setHiddenPrechatFields === 'function') {
+                event.detail.setHiddenPrechatFields({UsId: currentUsid})
             }
 
             // Clear-chat can dispatch this event before storage rotates. Wait for
