@@ -523,9 +523,9 @@ const main = async (opts) => {
     if (!isUsingCompatibleNode) {
         console.log('')
         console.warn(
-            `Warning: You are using Node ${foundNode}. ` +
-                `Your app may not work as expected when deployed to Managed ` +
-                `Runtime servers which are compatible with Node ${MRT_SUPPORTED_NODE}`
+            `Node ${foundNode} is not one of the versions ` +
+                `Managed Runtime currently supports, 22.x and 24.x. ` +
+                `Deploying with this Node version may not work as expected.`
         )
         console.log('')
     }

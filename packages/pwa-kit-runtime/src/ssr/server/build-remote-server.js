@@ -1798,9 +1798,9 @@ export const RemoteServerFactory = {
         ) {
             /* istanbul ignore next */
             console.warn(
-                `Warning: You are using Node ${process.versions.node}. ` +
-                    `Your app may not work as expected when deployed to Managed ` +
-                    `Runtime servers which are compatible with Node ${requiredNode}`
+                `Node ${process.versions.node} is not one of the versions ` +
+                    `Managed Runtime currently supports, 22.x and 24.x. ` +
+                    `Deploying with this Node version may not work as expected.`
             )
         }
 
