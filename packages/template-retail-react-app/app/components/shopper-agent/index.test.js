@@ -83,6 +83,11 @@ jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
     default: jest.fn()
 }))
 
+jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-cart', () => ({
+    __esModule: true,
+    default: jest.fn()
+}))
+
 // Mock the Commerce Client FAB (internals covered by commerce-client-fab.test.js).
 jest.mock('@salesforce/retail-react-app/app/components/shopper-agent/commerce-client-fab', () => ({
     __esModule: true,
@@ -162,6 +167,7 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useTheme} from '@salesforce/retail-react-app/app/components/shared/ui'
 import useCommerceClientMessaging from '@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
+import useCommerceClientCart from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart'
 import {attachAgentProductLinkRouting} from '@salesforce/retail-react-app/app/utils/shopper-agent-product-links'
 
 // Get mocked functions
@@ -1558,6 +1564,34 @@ describe('ShopperAgent Component', () => {
                 />
             )
 
+        test('forwards direct transport and the optional cart iframe', () => {
+            renderCommerceClient({
+                cc_cdnVersion: '1.58.1',
+                cc_cartTransport: 'direct',
+                cc_storefrontCartPageUrl: '/embedded-cart'
+            })
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'direct'})
+            )
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    cartTransport: 'direct',
+                    storefrontCartPageUrl: '/embedded-cart'
+                })
+            )
+        })
+        test('defaults to agent transport and ignores cart iframe configuration in agent mode', () => {
+            renderCommerceClient({cc_storefrontCartPageUrl: '/embedded-cart'})
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'agent'})
+            )
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({cartTransport: 'agent', storefrontCartPageUrl: ''})
+            )
+        })
+
         test('renders the Commerce Client widget when settings are valid', () => {
             renderCommerceClient()
 
@@ -2280,6 +2314,26 @@ describe('ShopperAgent Component', () => {
                 window.localStorage.removeItem('cim_af_conv_other-org_Other_Service')
                 delete window.CimulateMessaging
             })
+
+            test.each(['agent', 'direct'])(
+                'passes the current shopper ID to a new conversation in %s cart mode',
+                async (cartTransport) => {
+                    renderCommerceClient({cc_cartTransport: cartTransport})
+                    seedAuthLinkStorage()
+                    const setHiddenPrechatFields = jest.fn()
+                    await act(async () => {
+                        window.dispatchEvent(
+                            new CustomEvent('onCimulateWidgetReady', {
+                                cancelable: true,
+                                detail: {setHiddenPrechatFields}
+                            })
+                        )
+                    })
+
+                    expect(setHiddenPrechatFields).toHaveBeenCalledWith({UsId: 'test-usid'})
+                    await waitFor(() => expect(mockCallTokenBridge).toHaveBeenCalled())
+                }
+            )
 
             test('links a resumed conversation when the widget persisted JWT and conversationId only to localStorage', async () => {
                 // Widget 1.34.0+ writes cim_af_conv_* and cim_af_ct_* only to
