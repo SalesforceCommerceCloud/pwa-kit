@@ -30,6 +30,22 @@ import {
 
 const pushCartToWidget = (cart) => window.CimulateMessaging?.eventHandlers?.cart?.update?.(cart)
 
+const loadCartProducts = async (api, ids, headers) => {
+    const chunks = []
+    for (let index = 0; index < ids.length; index += 24) chunks.push(ids.slice(index, index + 24))
+    const results = await Promise.all(
+        chunks.map((ids) =>
+            api.shopperProducts.getProducts({
+                parameters: {ids, expand: ['images', 'variations']},
+                headers
+            })
+        )
+    )
+    return Object.fromEntries(
+        results.flatMap((result) => result.data || []).map((product) => [product.id, product])
+    )
+}
+
 // Raw SDK writes bypass React Query's automatic cache updates: an old shopper's
 // response must never enter the current shopper's cache. There is no write retry.
 const useCommerceClientCart = ({transport, ready}) => {
@@ -90,43 +106,10 @@ const useCommerceClientCart = ({transport, ready}) => {
                     })
                     const active = result.baskets?.find((entry) => !entry.temporaryBasket)
                     if (!active) return null
-                    const basket = await session.api.shopperBasketsV2.getBasket({
+                    return session.api.shopperBasketsV2.getBasket({
                         parameters: {basketId: active.basketId},
                         headers
                     })
-                    const ids = [
-                        ...new Set((basket.productItems || []).map((item) => item.productId))
-                    ]
-                    if (!ids.length || !session.api.shopperProducts?.getProducts) return basket
-                    try {
-                        const products = await queryClient.fetchQuery({
-                            queryKey: ['commerce-client', 'products', expectedIdentity, ids],
-                            staleTime: 5 * 60 * 1000,
-                            retry: false,
-                            queryFn: async () => {
-                                const chunks = []
-                                for (let index = 0; index < ids.length; index += 24)
-                                    chunks.push(ids.slice(index, index + 24))
-                                const results = await Promise.all(
-                                    chunks.map((ids) =>
-                                        session.api.shopperProducts.getProducts({
-                                            parameters: {ids, expand: ['images', 'variations']},
-                                            headers
-                                        })
-                                    )
-                                )
-                                return Object.fromEntries(
-                                    results
-                                        .flatMap((result) => result.data || [])
-                                        .map((product) => [product.id, product])
-                                )
-                            }
-                        })
-                        return {...basket, [CART_PRODUCTS]: products}
-                    } catch (error) {
-                        // Catalog decoration must not turn a successful basket read into an uncertain write.
-                        return basket
-                    }
                 },
                 writeBasket: async (request, activeBasket, expectedIdentity, beforeMutation) => {
                     const session = current.current
@@ -174,10 +157,54 @@ const useCommerceClientCart = ({transport, ready}) => {
                 },
                 publish: (activeBasket) => {
                     const session = current.current
-                    const cart = mapBasketToWidgetCart(activeBasket, {
-                        checkoutUrl: session.buildUrl('/checkout')
-                    })
-                    publishedRef.current = basketVersion(activeBasket)
+                    const ids = [
+                        ...new Set((activeBasket?.productItems || []).map((item) => item.productId))
+                    ]
+                    const key = ['commerce-client', 'products', session.identity, ids]
+                    const cached = queryClient.getQueryData(key)
+                    const mapCart = (products) =>
+                        mapBasketToWidgetCart(
+                            products ? {...activeBasket, [CART_PRODUCTS]: products} : activeBasket,
+                            {checkoutUrl: session.buildUrl('/checkout')}
+                        )
+                    publishedRef.current = {
+                        version: basketVersion(activeBasket),
+                        showProducts: (products) => {
+                            if (
+                                current.current.identity === session.identity &&
+                                products !== cached &&
+                                queryClient.getQueryData(key) === products
+                            ) {
+                                pushCartToWidget(mapCart(products))
+                            }
+                        }
+                    }
+                    if (
+                        ids.length &&
+                        session.api.shopperProducts?.getProducts &&
+                        queryClient.getQueryState(key)?.fetchStatus !== 'fetching'
+                    ) {
+                        // Images and variations can arrive after checkout totals and cart controls.
+                        queryClient
+                            .fetchQuery({
+                                queryKey: key,
+                                staleTime: 5 * 60 * 1000,
+                                retry: false,
+                                queryFn: async () => {
+                                    const headers = await session.getHeaders()
+                                    if (current.current.identity !== session.identity)
+                                        throw new Error('Your shopper session changed.')
+                                    return loadCartProducts(session.api, ids, headers)
+                                }
+                            })
+                            .then((products) => {
+                                if (products === cached || !Object.keys(products).length) return
+                                adapter.presentWhenIdle(() =>
+                                    publishedRef.current?.showProducts(products)
+                                )
+                            })
+                            .catch(() => {})
+                    }
                     // Match the supported SDK customer-basket query by customer, site and
                     // resource. Preserve temporary baskets used by PDP Buy Now.
                     queryClient.setQueriesData(
@@ -197,7 +224,7 @@ const useCommerceClientCart = ({transport, ready}) => {
                             return {...old, baskets, total: baskets.length}
                         }
                     )
-                    return cart
+                    return mapCart(cached)
                 },
                 pushCart: pushCartToWidget,
                 clear: () => {
@@ -216,7 +243,7 @@ const useCommerceClientCart = ({transport, ready}) => {
     }, [adapter, direct, ready, identity])
 
     useEffect(() => {
-        if (!direct || !ready || basketVersion(basket) === publishedRef.current) return
+        if (!direct || !ready || basketVersion(basket) === publishedRef.current?.version) return
         adapter.refresh().catch(() => {})
     }, [adapter, basket, direct, ready])
 

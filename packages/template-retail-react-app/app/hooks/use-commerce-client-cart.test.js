@@ -125,6 +125,103 @@ it('direct add updates the cache and returns the cart through the action respons
     expect(update).not.toHaveBeenCalled()
 })
 
+it('returns a confirmed add and View Cart while new product images and variations are still loading', async () => {
+    setup()
+    await waitFor(() =>
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({id: 'basket'}))
+    )
+    update.mockClear()
+    let finishCatalog
+    mockApi.shopperProducts.getProducts.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishCatalog = resolve
+            })
+    )
+    const updated = mockBasket()
+    updated.productItems.push({itemId: 'new-line', productId: 'new-variant', quantity: 1})
+    mockApi.shopperBasketsV2.addItemToBasket.mockImplementationOnce(async () => {
+        mockApi.shopperBasketsV2.getBasket.mockResolvedValue(updated)
+        return updated
+    })
+    jest.useFakeTimers()
+    try {
+        const added = action({action: 'add', productId: 'new-variant', quantity: 1})
+        await act(async () => {
+            await jest.advanceTimersByTimeAsync(8100)
+        })
+        const response = await added
+        expect(response).toMatchObject({
+            ok: true,
+            cart: {items: [{quantity: 1}, {productId: 'new-variant', imageUrl: ''}]}
+        })
+        expect(queryClient.getQueryData(mockCustomerKey(mockCustomerId)).baskets[0]).toEqual(
+            updated
+        )
+        expect(await action({action: 'get'})).toMatchObject({
+            ok: true,
+            cart: {items: response.cart.items}
+        })
+        expect(mockApi.shopperBasketsV2.addItemToBasket).toHaveBeenCalledTimes(1)
+        expect(update).not.toHaveBeenCalled()
+        finishCatalog({
+            data: [
+                {
+                    id: 'new-variant',
+                    imageGroups: [{viewType: 'small', images: [{link: '/new.jpg'}]}]
+                }
+            ]
+        })
+        await act(async () => {
+            await jest.advanceTimersByTimeAsync(5)
+        })
+        expect(update).toHaveBeenCalledTimes(1)
+        expect(update.mock.calls[0][0].items[1].imageUrl).toBe('/new.jpg')
+    } finally {
+        jest.useRealTimers()
+    }
+})
+
+it('keeps a late product lookup from superseding a quantity edit', async () => {
+    let finishCatalog, finishWrite
+    mockApi.shopperProducts.getProducts.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishCatalog = resolve
+            })
+    )
+    mockApi.shopperBasketsV2.updateItemInBasket.mockImplementationOnce(
+        () =>
+            new Promise((resolve) => {
+                finishWrite = resolve
+            })
+    )
+    setup()
+    await waitFor(() =>
+        expect(update).toHaveBeenCalledWith(expect.objectContaining({id: 'basket'}))
+    )
+    update.mockClear()
+    const edit = action({action: 'quantity', productId: 'variant', itemId: 'line', quantity: 3})
+    await waitFor(() => expect(finishWrite).toBeDefined())
+    finishCatalog({
+        data: [{id: 'variant', imageGroups: [{viewType: 'small', images: [{link: '/tie.jpg'}]}]}]
+    })
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    mockApi.shopperBasketsV2.getBasket.mockResolvedValue(mockBasket(3))
+    await act(async () => {
+        finishWrite(mockBasket(3))
+        expect(await edit).toMatchObject({
+            ok: true,
+            cart: {items: [{quantity: 3, imageUrl: '/tie.jpg'}]}
+        })
+    })
+    // Let any scheduled cosmetic push run before checking the widget event stream.
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(update).not.toHaveBeenCalled()
+})
+
 it('waits for auth and uses the session cookie for customer, basket, catalog and mutation requests', async () => {
     mockHttpOnly = true
     let ready
@@ -284,6 +381,7 @@ it('keeps a retained coupon in the shared basket and accepts an edited code imme
     await act(async () =>
         expect(await action({action: 'coupon', code: ' SHOES '})).toEqual({
             ok: false,
+            cart: expect.objectContaining({coupons: [expect.objectContaining({code: 'shoes'})]}),
             error: expect.stringContaining('does not apply to your current basket')
         })
     )
@@ -299,6 +397,7 @@ it('keeps a retained coupon in the shared basket and accepts an edited code imme
     await act(async () =>
         expect(await action({action: 'coupon', code: 'sAvE'})).toEqual({
             ok: false,
+            cart: expect.objectContaining({total: 8}),
             error: expect.stringContaining('already applied')
         })
     )

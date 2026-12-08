@@ -130,6 +130,7 @@ it('publishes a retained ineligible coupon from a successful API call and permit
 
     expect(await state.adapter.action({action: 'coupon', code: 'SHOES'})).toEqual({
         ok: false,
+        cart: mapBasketToWidgetCart(retained),
         error: expect.stringContaining('does not apply to your current basket')
     })
     expect(state.publish).toHaveBeenLastCalledWith(retained, 'shopper-a')
@@ -149,7 +150,11 @@ it.each([
     state.readBasket.mockResolvedValue(existing)
     expect(
         await state.adapter.action({action: 'coupon', code: ` ${coupon.code.toUpperCase()} `})
-    ).toEqual({ok: false, error: expect.stringContaining(message)})
+    ).toEqual({
+        ok: false,
+        cart: mapBasketToWidgetCart(existing),
+        error: expect.stringContaining(message)
+    })
     expect(state.writeBasket).not.toHaveBeenCalled()
     expect(state.publish).toHaveBeenCalledWith(existing, 'shopper-a')
 })
@@ -161,6 +166,7 @@ it('does not report success when the read contains a newly added but unrelated c
         .mockResolvedValueOnce({...basket(), couponItems: [appliedCoupon]})
     expect(await state.adapter.action({action: 'coupon', code: 'OTHER'})).toEqual({
         ok: false,
+        cart: mapBasketToWidgetCart({...basket(), couponItems: [appliedCoupon]}),
         error: expect.stringContaining('could not be applied')
     })
 })
@@ -392,23 +398,97 @@ it.each(['write', 'read'])(
     }
 )
 
-it('pushes a queued refresh when an ineligible coupon response does not include the cart', async () => {
+it('returns the ineligible coupon cart and accepts an immediate edit during an overlapping refresh', async () => {
     const state = setup()
     const retained = {...basket(), couponItems: [ineligibleCoupon]}
-    state.readBasket.mockResolvedValueOnce(basket()).mockResolvedValue(retained)
+    const discounted = {...basket(), couponItems: [ineligibleCoupon, appliedCoupon]}
+    state.readBasket
+        .mockResolvedValueOnce(basket())
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(retained)
+        .mockResolvedValueOnce(discounted)
     let refresh
     state.writeBasket.mockImplementationOnce(async () => {
         refresh = state.adapter.refresh()
-        return retained
     })
 
-    expect(await state.adapter.action({action: 'coupon', code: 'SHOES'})).toEqual({
+    expect(await state.adapter.action({action: 'coupon', code: 'SHOES'})).toMatchObject({
         ok: false,
-        error: expect.stringContaining('does not apply')
+        error: expect.stringContaining('does not apply'),
+        cart: mapBasketToWidgetCart(retained)
     })
+    const replacement = state.adapter.action({action: 'coupon', code: 'SAVE'})
     await refresh
-    expect(state.pushCart).toHaveBeenCalledWith(mapBasketToWidgetCart(retained))
+    expect(await replacement).toMatchObject({ok: true, cart: mapBasketToWidgetCart(discounted)})
+    expect(state.pushCart).not.toHaveBeenCalled()
 })
+
+it.each(['success', 'failed preread'])(
+    'delivers an overlapping background read through the pending edit (%s)',
+    async (outcome) => {
+        const state = setup()
+        const snapshot = deferred()
+        state.readBasket.mockReturnValueOnce(snapshot.promise)
+        const refresh = state.adapter.refresh()
+        await Promise.resolve()
+        if (outcome === 'success')
+            state.readBasket.mockResolvedValueOnce(basket()).mockResolvedValueOnce(basket(3))
+        else state.readBasket.mockRejectedValueOnce(new Error('offline'))
+        const edit = state.adapter.action({
+            action: 'quantity',
+            itemId: 'line',
+            productId: add.productId,
+            quantity: 3
+        })
+        snapshot.resolve(basket(2))
+        await refresh
+        expect(await edit).toMatchObject({
+            ok: outcome === 'success',
+            cart: {items: [{quantity: outcome === 'success' ? 3 : 2}]}
+        })
+        expect(state.pushCart).not.toHaveBeenCalled()
+    }
+)
+
+it.each(['write rejection', 'failed preread'])(
+    'does not push an old quantity during the edit immediately after a %s',
+    async (failure) => {
+        const state = setup()
+        let refresh
+        const oldSnapshot = deferred()
+        const started = deferred()
+        const fail = async () => {
+            refresh = state.adapter.refresh()
+            throw scapiError(400)
+        }
+        if (failure === 'write rejection') {
+            state.readBasket.mockResolvedValueOnce(basket())
+            state.writeBasket.mockImplementationOnce(fail)
+        } else {
+            state.readBasket.mockImplementationOnce(fail)
+        }
+        state.readBasket
+            .mockImplementationOnce(() => {
+                started.resolve()
+                return oldSnapshot.promise
+            })
+            .mockResolvedValueOnce(basket())
+            .mockResolvedValueOnce(basket(3))
+
+        expect(await state.adapter.action(add)).toMatchObject({ok: false})
+        await started.promise
+        const edit = state.adapter.action({
+            action: 'quantity',
+            itemId: 'line',
+            productId: add.productId,
+            quantity: 3
+        })
+        oldSnapshot.resolve(basket())
+        await refresh
+        expect(await edit).toMatchObject({ok: true, cart: {items: [{quantity: 3}]}})
+        expect(state.pushCart).not.toHaveBeenCalled()
+    }
+)
 
 it('discards a stale read after a storefront change and publishes the new authoritative cart', async () => {
     const state = setup()
