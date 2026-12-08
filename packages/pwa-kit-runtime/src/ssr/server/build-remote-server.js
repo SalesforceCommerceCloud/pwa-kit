@@ -1799,7 +1799,7 @@ export const RemoteServerFactory = {
             /* istanbul ignore next */
             console.warn(
                 `Node ${process.versions.node} is not one of the versions ` +
-                    `Managed Runtime currently supports, 22.x and 24.x. ` +
+                    `Managed Runtime currently supports: 22.x and 24.x. ` +
                     `Deploying with this Node version may not work as expected.`
             )
         }
