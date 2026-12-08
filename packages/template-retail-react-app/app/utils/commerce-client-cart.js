@@ -188,6 +188,8 @@ export const createCommerceClientCart = ({
     let lastActionCartRevision
     let queue = Promise.resolve()
     let uncertain = false
+    let pendingActions = 0
+    let deferredSnapshot
     let pendingWrites = 0
     const valid = (identity, epoch, version) =>
         identity === getIdentity() && epoch === generation && version === revision
@@ -204,11 +206,18 @@ export const createCommerceClientCart = ({
             clearTimeout(timer)
         }
     }
-    const read = async (identity, epoch, version, onCart) => {
+    // The widget gives an external push precedence over an action from the moment of dispatch.
+    // Keep the latest snapshot for the response, including when the action fails.
+    const publishSnapshot = (basket, identity, version) => {
+        const cart = publish(basket, identity)
+        if (pendingActions) deferredSnapshot = {version, cart}
+        return cart
+    }
+    const read = async (identity, epoch, version) => {
         const basket = await readBasket(identity)
         if (!valid(identity, epoch, version)) throw new Error(SHOPPER_CHANGED)
-        const cart = publish(basket, identity)
-        onCart?.(cart)
+        const cart = publishSnapshot(basket, identity, version)
+        if (!pendingActions) pushCart(cart)
         return {ok: true, cart}
     }
     const refresh = () => {
@@ -221,7 +230,7 @@ export const createCommerceClientCart = ({
             if (!valid(identity, epoch, version) || version === lastActionCartRevision) return
             try {
                 // Only background reads push. Widget actions receive their cart through respond().
-                return await deadline(read(identity, epoch, version, pushCart))
+                return await deadline(read(identity, epoch, version))
             } catch (error) {
                 if (valid(identity, epoch, version)) revision++
                 throw error
@@ -233,6 +242,7 @@ export const createCommerceClientCart = ({
     const action = (request) => {
         const identity = getIdentity()
         const epoch = generation
+        pendingActions++
         const expiresAt = performance.now() + timeoutMs
         let active = true
         let sent = false
@@ -259,8 +269,9 @@ export const createCommerceClientCart = ({
                 if (couponCode) {
                     const existing = basket?.couponItems?.find(matchesCode)
                     if (existing) {
-                        publish(basket, identity)
+                        lastActionCartRevision = version
                         return {
+                            cart: publishSnapshot(basket, identity, version),
                             ok: false,
                             error: isCouponApplied(existing)
                                 ? 'This coupon code is already applied.'
@@ -302,19 +313,29 @@ export const createCommerceClientCart = ({
                     }
                 }
             }
-            const cart = publish(basket, identity)
-            if (couponError) return {ok: false, error: couponError}
+            const cart = publishSnapshot(basket, identity, version)
             if (!isWrite) uncertain = false
             lastActionCartRevision = version
-            return {ok: true, cart}
+            return couponError ? {ok: false, cart, error: couponError} : {ok: true, cart}
         }
 
         const previous = queue
-        const result = deadline(previous.then(run)).catch((error) => {
-            active = false
-            if (sent && epoch === generation) uncertain = true
-            return {ok: false, error: sent ? CHECK_CART : error.message || CHECK_CART}
-        })
+        const result = deadline(previous.then(run))
+            .catch((error) => {
+                active = false
+                if (sent && epoch === generation) uncertain = true
+                return {ok: false, error: sent ? CHECK_CART : error.message || CHECK_CART}
+            })
+            .then((response) => {
+                if (epoch !== generation) return response
+                pendingActions--
+                const snapshot = deferredSnapshot
+                if (!pendingActions) deferredSnapshot = undefined
+                if (!response.cart && snapshot && valid(identity, epoch, snapshot.version)) {
+                    return {...response, cart: snapshot.cart}
+                }
+                return response
+            })
         // A queued action can expire before its turn. Its successor must still wait for the
         // previous turn, and any write already in flight stays behind the recovery barrier.
         queue = previous.then(() => result)
@@ -323,10 +344,24 @@ export const createCommerceClientCart = ({
     return {
         action,
         refresh,
+        // A late image/variant update is optional. Drop it if newer cart work starts.
+        presentWhenIdle: (present) => {
+            const scheduled = queue
+            scheduled.then((result) => {
+                // Keep a failed action's error visible. A cart-set event would dismiss it.
+                if (result?.ok === false) return
+                // Let the widget consume its action response before any cosmetic push.
+                setTimeout(() => {
+                    if (scheduled === queue && !pendingActions && !uncertain) present()
+                }, 0)
+            })
+        },
         reset: () => {
             generation++
             revision++
             uncertain = false
+            pendingActions = 0
+            deferredSnapshot = undefined
             clear()
         }
     }
