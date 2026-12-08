@@ -24,8 +24,8 @@ const mockEmbeddedServiceBootstrap = {
 // Mock window object
 Object.defineProperty(window, 'embeddedservice_bootstrap', {
     value: mockEmbeddedServiceBootstrap,
-    configurable: true,
-    writable: true
+    writable: true,
+    configurable: true
 })
 
 describe('normalizeLocaleToSalesforce', () => {
