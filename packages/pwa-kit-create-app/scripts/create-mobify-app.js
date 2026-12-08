@@ -45,7 +45,6 @@ const sh = require('shelljs')
 const tar = require('tar')
 const semver = require('semver')
 const slugify = require('slugify')
-const generatorPkg = require('../package.json')
 const Handlebars = require('handlebars')
 const PROGRAM = require('../program.json')
 
@@ -434,8 +433,10 @@ const runGenerator = (context, {outputDir, templateVersion, verbose}) => {
 }
 
 const foundNode = process.versions.node
-const requiredNode = generatorPkg.engines.node
-const isUsingCompatibleNode = semver.satisfies(foundNode, new semver.Range(requiredNode))
+// Keep in sync with the Node versions Managed Runtime accepts for ssrFunctionNodeVersion.
+// This is narrower than the generator's own `engines`, which also covers local development.
+const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
+const isUsingCompatibleNode = semver.satisfies(foundNode, new semver.Range(MRT_SUPPORTED_NODE))
 
 /**
  * Reads all data from standard input (stdin) asynchronously and resolves with the complete input as a string.
@@ -522,9 +523,9 @@ const main = async (opts) => {
     if (!isUsingCompatibleNode) {
         console.log('')
         console.warn(
-            `Warning: You are using Node ${foundNode}. ` +
-                `Your app may not work as expected when deployed to Managed ` +
-                `Runtime servers which are compatible with Node ${requiredNode}`
+            `Node ${foundNode} is not one of the versions ` +
+                `Managed Runtime currently supports: 22.x and 24.x. ` +
+                `Deploying with this Node version may not work as expected.`
         )
         console.log('')
     }

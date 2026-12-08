@@ -48,7 +48,6 @@ import merge from 'merge-descriptors'
 import {Headers, X_HEADERS_TO_REMOVE_ORIGIN, X_MOBIFY_REQUEST_CLASS} from '../../utils/ssr-proxying'
 import assert from 'assert'
 import semver from 'semver'
-import pkg from '../../../package.json'
 import fs from 'fs'
 import {RESOLVED_PROMISE} from './express'
 import http from 'http'
@@ -253,6 +252,10 @@ const handleHttpOnlyCookiesOnProxyRes = (
 
     return workingBuffer
 }
+
+// Keep in sync with the Node versions Managed Runtime accepts for ssrFunctionNodeVersion.
+// This is narrower than `engines`, which also covers local development.
+const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
 
 /**
  * Query parameters whose values are masked in request logs. Passwordless and
@@ -1783,9 +1786,9 @@ export const RemoteServerFactory = {
      * @private
      */
     _validateConfiguration(options) {
-        // Check that we are running under a compatible version of node
+        // Check that we are running under a Node version Managed Runtime supports
         /* istanbul ignore next */
-        const requiredNode = new semver.Range(pkg.engines.node)
+        const requiredNode = new semver.Range(MRT_SUPPORTED_NODE)
         /* istanbul ignore next */
         if (
             !semver.satisfies(
@@ -1795,9 +1798,9 @@ export const RemoteServerFactory = {
         ) {
             /* istanbul ignore next */
             console.warn(
-                `Warning: You are using Node ${process.versions.node}. ` +
-                    `Your app may not work as expected when deployed to Managed ` +
-                    `Runtime servers which are compatible with Node ${requiredNode}`
+                `Node ${process.versions.node} is not one of the versions ` +
+                    `Managed Runtime currently supports: 22.x and 24.x. ` +
+                    `Deploying with this Node version may not work as expected.`
             )
         }
 
