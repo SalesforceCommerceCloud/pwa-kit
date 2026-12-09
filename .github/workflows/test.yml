@@ -33,7 +33,7 @@ jobs:
       matrix:
         node: [18, 20, 22, 24, 26]
         npm: [9, 10, 11]
-        exclude: # node 18 with npm 11 is not compatible; node 26 with npm 9 is excluded by design
+        exclude: # node 18 with npm 11 is not compatible; node 26 ships npm 11, so npm 9 is not a supported pairing
           - node: 18
             npm: 11
           - node: 26
@@ -43,7 +43,7 @@ jobs:
       # The "default" npm is the one that ships with a given version of node.
       # For more: https://nodejs.org/en/download/releases/
       IS_DEFAULT_NPM: ${{ (matrix.node == 18 && matrix.npm == 10) || (matrix.node == 20 && matrix.npm == 10) || (matrix.node == 22 && matrix.npm == 10) || (matrix.node == 24 && matrix.npm == 11) || (matrix.node == 26 && matrix.npm == 11) }}
-      # Tracks the Node version Managed Runtime runs, not the newest Node in the matrix. Move it only when Managed Runtime moves.
+      # Pinned to Node 24, the newest Node Managed Runtime runs; this row deploys to Managed Runtime and publishes to npm. Move it only when Managed Runtime adds a newer Node.
       IS_LATEST_NPM: ${{ matrix.node == 24 && matrix.npm == 11 }}
     steps:
       - name: Checkout
@@ -121,7 +121,7 @@ jobs:
       matrix:
         node: [18, 20, 22, 24, 26]
         npm: [9, 10, 11]
-        exclude: # node 18 with npm 11 is not compatible; node 26 with npm 9 is excluded by design
+        exclude: # node 18 with npm 11 is not compatible; node 26 ships npm 11, so npm 9 is not a supported pairing
           - node: 18
             npm: 11
           - node: 26

@@ -57,6 +57,7 @@ const binaryMimeTypes = ['application/*', 'audio/*', 'font/*', 'image/*', 'video
 
 // Keep in sync with the Node versions Managed Runtime accepts for ssrFunctionNodeVersion.
 // This is narrower than `engines`, which also covers local development.
+// A copy lives in pwa-kit-create-app/scripts/create-mobify-app.js; update both together.
 const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
 
 /**

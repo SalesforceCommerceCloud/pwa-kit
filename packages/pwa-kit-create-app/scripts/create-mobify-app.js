@@ -405,6 +405,7 @@ const extractTemplate = (templateName, outputDir) => {
 const foundNode = process.versions.node
 // Keep in sync with the Node versions Managed Runtime accepts for ssrFunctionNodeVersion.
 // This is narrower than the generator's own `engines`, which also covers local development.
+// A copy lives in pwa-kit-runtime/src/ssr/server/build-remote-server.js; update both together.
 const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
 const isUsingCompatibleNode = semver.satisfies(foundNode, new semver.Range(MRT_SUPPORTED_NODE))
 
