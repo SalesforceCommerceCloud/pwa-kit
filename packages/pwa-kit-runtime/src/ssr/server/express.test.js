@@ -1146,7 +1146,12 @@ describe('DevServer middleware', () => {
     test('_validateConfiguration strictSSL', () => {
         const warn = jest.spyOn(console, 'warn').mockImplementation(() => {})
         RemoteServerFactory._validateConfiguration(opts({strictSSL: false}))
-        expect(warn.mock.calls).toEqual([
+        // The Node version warning fires on Node versions Managed Runtime doesn't support,
+        // so ignore it and assert that nothing else was warned about.
+        const otherWarnings = warn.mock.calls.filter(
+            ([message]) => !String(message).includes('Managed Runtime currently supports')
+        )
+        expect(otherWarnings).toEqual([
             ['The SSR Server has _strictSSL turned off for https requests']
         ])
     })

@@ -1,3 +1,6 @@
+## v2.12.0-dev
+- Add Node 26 support. Remove the `full-icu` dependency and its `NODE_ICU_DATA` setting from the `start` script, since Node bundles full ICU data.
+
 ## v2.11.0 (Mar 30, 2026)
 - Add Node 24 support. Drop Node 16 support
 - Bump commerce-sdk-react dependency to support Node 24

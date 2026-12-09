@@ -1,3 +1,7 @@
+## v2.12.0-dev
+- Add Node 26 support.
+- The startup Node version check now warns when Node is not one of the versions Managed Runtime supports (22 or 24), instead of using the package `engines` range. It now also warns on Node 18, 20 and 26.
+
 ## v2.11.0 (Mar 30, 2026)
 - Add Node 24 support. Migrate deprecated Node.js `url.parse()` and `url.format()` to the WHATWG `URL`
 

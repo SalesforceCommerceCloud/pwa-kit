@@ -403,8 +403,11 @@ const extractTemplate = (templateName, outputDir) => {
 }
 
 const foundNode = process.versions.node
-const requiredNode = generatorPkg.engines.node
-const isUsingCompatibleNode = semver.satisfies(foundNode, new semver.Range(requiredNode))
+// Keep in sync with the Node versions Managed Runtime accepts for ssrFunctionNodeVersion.
+// This is narrower than the generator's own `engines`, which also covers local development.
+// A copy lives in pwa-kit-runtime/src/ssr/server/build-remote-server.js; update both together.
+const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
+const isUsingCompatibleNode = semver.satisfies(foundNode, new semver.Range(MRT_SUPPORTED_NODE))
 
 const isDirEmpty = (path) => {
     return fs.readdirSync(path).length === 0
@@ -433,9 +436,9 @@ const main = async (opts) => {
     if (!isUsingCompatibleNode) {
         console.log('')
         console.warn(
-            `Warning: You are using Node ${foundNode}. ` +
-                `Your app may not work as expected when deployed to Managed ` +
-                `Runtime servers which are compatible with Node ${requiredNode}`
+            `Node ${foundNode} is not one of the versions ` +
+                `Managed Runtime currently supports: ${MRT_SUPPORTED_NODE}. ` +
+                `Deploying with this Node version may not work as expected.`
         )
         console.log('')
     }
