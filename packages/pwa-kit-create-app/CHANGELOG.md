@@ -1,6 +1,6 @@
 ## v2.11.1-dev
 - Add Node 26 support.
-- The Node version warning now reflects the Node versions Managed Runtime supports (22 and 24) instead of the generator's `engines` range.
+- The Node version warning now fires when Node is not one of the versions Managed Runtime supports (22 or 24), instead of using the generator's `engines` range. It now also warns on Node 18, 20 and 26.
 
 ## v2.11.0 (Mar 30, 2026)
 - Add Node 24 support. Drop Node 16 support
