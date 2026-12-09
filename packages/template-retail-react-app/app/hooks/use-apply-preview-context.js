@@ -6,45 +6,31 @@
  */
 
 import {useEffect} from 'react'
-import {useLocation, useHistory} from 'react-router-dom'
+import {useLocation} from 'react-router-dom'
 import {useApplyPreviewContext as useApplyPreviewContextQuery} from '@salesforce/commerce-sdk-react'
-import {useQueryClient} from '@tanstack/react-query'
 
 const PREVIEW_CONTEXT_PARAM = 'previewContext'
 
 /**
  * Reads the previewContext query param from the URL, applies the preview context
- * via the ShopperExperience API (using Suspense to block SSR until complete),
- * then strips the param from the URL and invalidates queries.
+ * via the ShopperExperience API during SSR prepass, then strips the param from
+ * the URL on the client. The dehydrated result is reused on the client without
+ * re-calling the API.
  */
 export const useApplyPreviewContext = () => {
     const {search} = useLocation()
-    const history = useHistory()
-    const queryClient = useQueryClient()
 
     const previewToken = new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM)
 
-    // Suspense query — during SSR prepass it blocks child rendering
-    // until applyPreviewContext completes, ensuring usePage fetches see the applied context.
-    const {error} = useApplyPreviewContextQuery(previewToken)
+    useApplyPreviewContextQuery(previewToken)
 
+    // Strip the preview token from the URL after mount.
     useEffect(() => {
-        if (error) {
-            console.error('SharePreview: applyPreviewContext failed', error?.message || error)
-        }
-    }, [error])
+        if (typeof window === 'undefined') return
+        const url = new URL(window.location.href)
+        if (!url.searchParams.has(PREVIEW_CONTEXT_PARAM)) return
 
-    // Client-side: strip the param from the URL and invalidate queries after context is applied
-    useEffect(() => {
-        if (!previewToken) return
-
-        queryClient.invalidateQueries()
-
-        const params = new URLSearchParams(search)
-        params.delete(PREVIEW_CONTEXT_PARAM)
-        const cleanSearch = params.toString()
-        history.replace({
-            search: cleanSearch ? `?${cleanSearch}` : ''
-        })
-    }, [previewToken])
+        url.searchParams.delete(PREVIEW_CONTEXT_PARAM)
+        window.history.replaceState({}, '', url.pathname + (url.search || ''))
+    }, [])
 }

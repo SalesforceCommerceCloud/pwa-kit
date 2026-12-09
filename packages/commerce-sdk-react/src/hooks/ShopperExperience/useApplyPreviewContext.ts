@@ -14,9 +14,9 @@ const PREVIEW_CONTEXT_PARAM = 'previewContext'
 /**
  * Hook that applies a share-preview context token via the ShopperExperience API.
  *
- * Uses Suspense so that during SSR prepass it blocks child component rendering
- * until the preview context is applied — ensuring subsequent queries (like usePage)
- * fetch data with the correct shopper context.
+ * During SSR prepass, the query runs with suspense so the preview context is applied
+ * before page data queries execute — ensuring the server-rendered HTML contains
+ * the targeted Page Designer content. The result is dehydrated and reused on the client.
  *
  * @param previewToken - The JWT token from the `previewContext` query param, or null/undefined if not present.
  * @group ShopperExperience
@@ -38,9 +38,8 @@ export const useApplyPreviewContext = (previewToken: string | null | undefined) 
         },
         {
             enabled: !!previewToken,
-            suspense: true,
-            cacheTime: 0,
-            staleTime: 0,
+            suspense: typeof window === 'undefined',
+            refetchOnMount: false,
             retry: false,
             useErrorBoundary: false,
             meta: {
