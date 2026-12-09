@@ -26,42 +26,13 @@ const createRes = () => ({
 describe('createSharePreviewMiddleware', () => {
     let next
     let res
-    const originalDeployTarget = process.env.DEPLOY_TARGET
 
     const middleware = createSharePreviewMiddleware()
 
     beforeEach(() => {
         jest.clearAllMocks()
-        delete process.env.DEPLOY_TARGET
         next = jest.fn()
         res = createRes()
-    })
-
-    afterEach(() => {
-        if (originalDeployTarget === undefined) {
-            delete process.env.DEPLOY_TARGET
-        } else {
-            process.env.DEPLOY_TARGET = originalDeployTarget
-        }
-    })
-
-    describe('production guard', () => {
-        test('should call next() in production when no param present', async () => {
-            process.env.DEPLOY_TARGET = 'production'
-            await middleware(createReq({query: {}, originalUrl: '/product/123'}), res, next)
-
-            expect(next).toHaveBeenCalledTimes(1)
-            expect(res.redirect).not.toHaveBeenCalled()
-        })
-
-        test('should strip param and redirect in production when param is present', async () => {
-            process.env.DEPLOY_TARGET = 'production'
-            await middleware(createReq(), res, next)
-
-            expect(next).not.toHaveBeenCalled()
-            expect(res.redirect).toHaveBeenCalledWith(302, '/some/path')
-            expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
-        })
     })
 
     describe('invalid token guards', () => {

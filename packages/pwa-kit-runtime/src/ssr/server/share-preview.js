@@ -33,21 +33,12 @@ function hasParam(req) {
 
 /**
  * Express middleware that guards the previewContext query param.
- * - Disabled in production
  * - Strips empty/invalid tokens via redirect
  * - Valid tokens pass through to the React layer for processing
  */
 export function createSharePreviewMiddleware() {
     return (req, res, next) => {
         try {
-            if (process.env.DEPLOY_TARGET === 'production') {
-                if (hasParam(req)) {
-                    res.set('Cache-Control', 'no-store')
-                    return res.redirect(302, buildCleanUrl(req))
-                }
-                return next()
-            }
-
             const token = req.query?.[SHARE_PREVIEW_QUERY_PARAM]
             if (!token || typeof token !== 'string') {
                 if (hasParam(req)) {
