@@ -1,3 +1,4 @@
+## v3.22.0-nightly-20261209080330 (Dec 09, 2026)
 ## v3.22.0-dev (Oct 09, 2026)
 - Add Node 26 support.
 - The startup Node version check now warns for Node versions Managed Runtime does not support (22 and 24) instead of using the package `engines` range.
