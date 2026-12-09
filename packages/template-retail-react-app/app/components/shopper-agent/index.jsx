@@ -648,6 +648,7 @@ CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: P
  * @param {string} [props.commerceAgentConfiguration.cc_enableDownloadTranscript] - 'true' (default) lets shoppers download the chat transcript; forwarded as `messagingConfig.enableDownloadTranscript`
  * @param {string} [props.commerceAgentConfiguration.cc_enableOrderTracking] - When 'true', shows the order lookup form and order status blocks in the chat; forwarded as `messagingConfig.enableOrderTracking`. Unset leaves the widget default (off). The guest order lookup also needs `cc_capabilitiesVersion` of '66' or higher: below that, SCRT2 drops the email and ZIP the form sends
  * @param {string} [props.commerceAgentConfiguration.cc_enableImageUpload] - When 'true', lets shoppers upload images in the chat; forwarded as `messagingConfig.enableImageUpload`. Requires a Commerce Client bundle that supports image upload. Defaults to 'false'
+ * @param {string} [props.commerceAgentConfiguration.cc_enableFeedback] - When 'true', shows thumbs up/down feedback controls under the newest Agentforce reply; forwarded as `messagingConfig.enableFeedback`. Requires Commerce Client bundle 1.67.0 or later; older bundles ignore it. Defaults to 'false'
  * @param {string} [props.commerceAgentConfiguration.cc_cdnVersion] - Cimulate CDN bundle version (e.g. '1.18.0'); resolved into the full messaging bundle URL
  * @param {string} [props.commerceAgentConfiguration.commerceClientScriptSourceUrl] - Explicit bundle URL override (local dev / self-hosting); wins over cc_cdnVersion
  * @param {string} [props.commerceAgentConfiguration.cc_logoUrl] - URL of the logo shown in the widget, forwarded as `logoUrl`
@@ -705,6 +706,7 @@ const CommerceClientAgentWindow = ({
         cc_enableEscalationToAgent = 'false',
         cc_enableDownloadTranscript = 'true',
         cc_enableImageUpload = 'false',
+        cc_enableFeedback = 'false',
         cc_theme,
         cc_searchConfig,
         cc_cdnVersion,
@@ -1166,6 +1168,7 @@ const CommerceClientAgentWindow = ({
             enableEscalationToAgent: cc_enableEscalationToAgent !== 'false',
             enableDownloadTranscript: cc_enableDownloadTranscript !== 'false',
             enableImageUpload: toOptionalWidgetBoolean(cc_enableImageUpload) ?? false,
+            enableFeedback: toOptionalWidgetBoolean(cc_enableFeedback) ?? false,
             routingAttributes: resolveCommerceClientRoutingAttributes({
                 cc_routingAttributes,
                 cc_cdnVersion,
@@ -1220,6 +1223,7 @@ const CommerceClientAgentWindow = ({
             cc_enableEscalationToAgent,
             cc_enableDownloadTranscript,
             cc_enableImageUpload,
+            cc_enableFeedback,
             cc_routingAttributes,
             cc_cdnVersion,
             commerceClientScriptSourceUrl,

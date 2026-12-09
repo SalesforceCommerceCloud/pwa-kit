@@ -95,6 +95,13 @@ module.exports = {
             // CHANGELOG entry for details. Forwarded as
             // `messagingConfig.enableImageUpload`. Defaults to 'false'.
             cc_enableImageUpload: 'false',
+            // When 'true', shoppers can rate the newest Agentforce reply with a
+            // thumbs up or down and a quick reason. Requires a Commerce Client
+            // bundle that supports feedback (cc_cdnVersion >= 1.67.0); older
+            // bundles ignore it. Ratings go to the same SCRT2 host as the chat,
+            // so the CSP needs no change. Forwarded as
+            // `messagingConfig.enableFeedback`. Defaults to 'false'.
+            cc_enableFeedback: 'false',
             // Opt in to PDP and results-page context on shopper turns. Requires messaging.umd.js >= 1.53.0
             // for the commerce_agent_context envelope, context chips, and local dividers.
             // Uses public pageContext.set/clear, including seeding before widget mount,

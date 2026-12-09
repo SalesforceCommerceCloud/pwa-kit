@@ -38,6 +38,7 @@ const onClient = typeof window !== 'undefined'
  * @param {boolean} [options.enableDownloadTranscript=true] - Whether shoppers can download the chat transcript
  * @param {boolean} [options.enableImageUpload=false] - Whether shoppers can upload images in the chat
  * @param {boolean} [options.enableOrderTracking] - Forwarded as `messagingConfig.enableOrderTracking` when set; shows the order lookup form and order status blocks. Omitted when undefined so the widget's own default (off) applies
+ * @param {boolean} [options.enableFeedback=false] - Whether shoppers see thumbs up/down feedback controls under the newest Agentforce reply. Commerce Client bundles older than 1.67.0 ignore it
  * @param {boolean} [options.enablePageContext] - Opt in to widget-owned page-context snapshots and transport
  * @param {Object} [options.initialPageContext] - Resolved PDP context seeded through the public API before widget mount
  * @param {Object} [options.routingAttributes] - Optional Agentforce routing attributes
@@ -75,6 +76,7 @@ const injectCommerceClientWidget = ({
     enableEscalationToAgent = true,
     enableDownloadTranscript = true,
     enableImageUpload = false,
+    enableFeedback = false,
     initialPageContext,
     routingAttributes,
     logoUrl,
@@ -119,7 +121,8 @@ const injectCommerceClientWidget = ({
             capabilitiesVersion,
             enableEscalationToAgent,
             enableDownloadTranscript,
-            enableImageUpload
+            enableImageUpload,
+            enableFeedback
         }
         if (routingAttributes && typeof routingAttributes === 'object') {
             messagingConfig.routingAttributes = routingAttributes

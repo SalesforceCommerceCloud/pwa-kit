@@ -2018,6 +2018,33 @@ describe('ShopperAgent Component', () => {
             )
         })
 
+        test('defaults feedback to false in the widget options', () => {
+            renderCommerceClient()
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: false})
+            )
+        })
+
+        test('forwards cc_enableFeedback as true when explicitly set', () => {
+            renderCommerceClient({cc_enableFeedback: 'true'})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: true})
+            )
+        })
+
+        test('accepts a boolean cc_enableFeedback from JSON settings', () => {
+            renderCommerceClient({cc_enableFeedback: true})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: true})
+            )
+        })
+
         test('loads the Commerce Client bundle via useScript, resolving cc_cdnVersion to a CDN URL', () => {
             renderCommerceClient()
 
