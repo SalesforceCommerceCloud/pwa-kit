@@ -465,7 +465,7 @@ export const createBundle = async ({
                         })
 
                         archive.on('error', reject)
-                        output.on('finish', resolve)
+                        output.on('finish', () => resolve(undefined))
 
                         void archive.finalize()
                     })

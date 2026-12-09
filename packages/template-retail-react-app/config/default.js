@@ -41,6 +41,11 @@ module.exports = {
             // https://cdn.search.cimulate.ai/copilot-widget/<version>/messaging.umd.js.
             // Only used when provider === 'commerce-client'.
             cc_cdnVersion: '',
+            // Opt-in direct basket controls require Commerce Client 1.58.1 or newer.
+            // Typed chat continues through the agent in either mode.
+            cc_cartTransport: 'agent',
+            // Optional merchant-owned embeddable cart; Cart override takes precedence.
+            cc_storefrontCartPageUrl: '',
             // Optional explicit bundle URL. Overrides cc_cdnVersion when set; use for local
             // dev (http://localhost:...) or an SFCC self-hosted bundle.
             commerceClientScriptSourceUrl: '',
@@ -90,6 +95,13 @@ module.exports = {
             // CHANGELOG entry for details. Forwarded as
             // `messagingConfig.enableImageUpload`. Defaults to 'false'.
             cc_enableImageUpload: 'false',
+            // When 'true', shoppers can rate the newest Agentforce reply with a
+            // thumbs up or down and a quick reason. Requires a Commerce Client
+            // bundle that supports feedback (cc_cdnVersion >= 1.67.0); older
+            // bundles ignore it. Ratings go to the same SCRT2 host as the chat,
+            // so the CSP needs no change. Forwarded as
+            // `messagingConfig.enableFeedback`. Defaults to 'false'.
+            cc_enableFeedback: 'false',
             // Opt in to PDP and results-page context on shopper turns. Requires messaging.umd.js >= 1.53.0
             // for the commerce_agent_context envelope, context chips, and local dividers.
             // Uses public pageContext.set/clear, including seeding before widget mount,
@@ -144,6 +156,9 @@ module.exports = {
             // COMMERCE_AGENT_SETTINGS, forwarded as the boolean `showProductDescription`.
             // Optional: pass `cc_showProductCaptions` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
             // forwarded as the boolean `messagingConfig.showProductCaptions`.
+            // Optional: pass `cc_enableOrderTracking` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
+            // forwarded as the boolean `messagingConfig.enableOrderTracking`. The guest order
+            // lookup also needs `cc_capabilitiesVersion` >= '66', or SCRT2 drops the email and ZIP.
             // Optional: pass `cc_promptsConfig` (object) via COMMERCE_AGENT_SETTINGS to configure the
             // prompts extension. Forwarded as `promptsConfig`; requires `isOpen`, `isInline`, and
             // `elementId` to mount, plus optional fields like `staticQuestions` and `promptsDisplay`.

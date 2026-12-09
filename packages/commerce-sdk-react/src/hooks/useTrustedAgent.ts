@@ -23,7 +23,7 @@ type UseTrustedAgent = {
 }
 
 let popup: Window | null
-let intervalId: NodeJS.Timer
+let intervalId: ReturnType<typeof setInterval>
 // Cancels the currently-active popup flow: tears down its listener, broadcast
 // channel, and poll timer, and rejects its pending promise so a superseding
 // login() call never leaves the prior caller awaiting forever. Tracked at module

@@ -6,6 +6,11 @@
  */
 
 import React, {useEffect, useRef, useMemo} from 'react'
+import useCommerceClientCart from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart'
+import {
+    normalizeCartTransport,
+    normalizeCartPageUrl
+} from '@salesforce/retail-react-app/app/utils/commerce-client-cart'
 import {defineMessage, useIntl} from 'react-intl'
 import useScript from '@salesforce/retail-react-app/app/hooks/use-script'
 import {
@@ -611,6 +616,12 @@ const toOptionalWidgetBoolean = (value) => {
     return normalized === 'true'
 }
 
+const CommerceClientCart = ({transport, ready}) => {
+    useCommerceClientCart({transport, ready})
+    return null
+}
+CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: PropTypes.bool}
+
 /**
  * Internal component that renders the Commerce Client messaging widget.
  *
@@ -632,10 +643,12 @@ const toOptionalWidgetBoolean = (value) => {
  * @param {string} props.commerceAgentConfiguration.salesforceOrgId - Salesforce org ID (passed to `messagingConfig.orgId`)
  * @param {string} [props.commerceAgentConfiguration.cc_esDeveloperName] - Embedded Service developer name
  * @param {string} [props.commerceAgentConfiguration.embeddedServiceName] - Fallback for `cc_esDeveloperName`
- * @param {string} [props.commerceAgentConfiguration.cc_capabilitiesVersion] - Embedded Messaging capabilities version passed to `messagingConfig.capabilitiesVersion` (defaults to '65')
+ * @param {string} [props.commerceAgentConfiguration.cc_capabilitiesVersion] - Embedded Messaging capabilities version passed to `messagingConfig.capabilitiesVersion` (defaults to '66')
  * @param {string} [props.commerceAgentConfiguration.cc_enableEscalationToAgent] - When 'true', lets shoppers escalate to a human agent; forwarded as `messagingConfig.enableEscalationToAgent`. Defaults to 'false'
  * @param {string} [props.commerceAgentConfiguration.cc_enableDownloadTranscript] - 'true' (default) lets shoppers download the chat transcript; forwarded as `messagingConfig.enableDownloadTranscript`
+ * @param {string} [props.commerceAgentConfiguration.cc_enableOrderTracking] - When 'true', shows the order lookup form and order status blocks in the chat; forwarded as `messagingConfig.enableOrderTracking`. Unset leaves the widget default (off). The guest order lookup also needs `cc_capabilitiesVersion` of '66' or higher: below that, SCRT2 drops the email and ZIP the form sends
  * @param {string} [props.commerceAgentConfiguration.cc_enableImageUpload] - When 'true', lets shoppers upload images in the chat; forwarded as `messagingConfig.enableImageUpload`. Requires a Commerce Client bundle that supports image upload. Defaults to 'false'
+ * @param {string} [props.commerceAgentConfiguration.cc_enableFeedback] - When 'true', shows thumbs up/down feedback controls under the newest Agentforce reply; forwarded as `messagingConfig.enableFeedback`. Requires Commerce Client bundle 1.67.0 or later; older bundles ignore it. Defaults to 'false'
  * @param {string} [props.commerceAgentConfiguration.cc_cdnVersion] - Cimulate CDN bundle version (e.g. '1.18.0'); resolved into the full messaging bundle URL
  * @param {string} [props.commerceAgentConfiguration.commerceClientScriptSourceUrl] - Explicit bundle URL override (local dev / self-hosting); wins over cc_cdnVersion
  * @param {string} [props.commerceAgentConfiguration.cc_logoUrl] - URL of the logo shown in the widget, forwarded as `logoUrl`
@@ -693,6 +706,7 @@ const CommerceClientAgentWindow = ({
         cc_enableEscalationToAgent = 'false',
         cc_enableDownloadTranscript = 'true',
         cc_enableImageUpload = 'false',
+        cc_enableFeedback = 'false',
         cc_theme,
         cc_searchConfig,
         cc_cdnVersion,
@@ -708,7 +722,10 @@ const CommerceClientAgentWindow = ({
         cc_showProductDescription,
         cc_showProductCaptions,
         cc_promptsConfig,
-        cc_enablePageContext
+        cc_enableOrderTracking,
+        cc_enablePageContext,
+        cc_cartTransport,
+        cc_storefrontCartPageUrl
     } = commerceAgentConfiguration
 
     const navigate = useNavigation()
@@ -1035,16 +1052,19 @@ const CommerceClientAgentWindow = ({
      * Trigger 1 — new Commerce Client conversation.
      * `onCimulateWidgetReady` is a cancelable handshake the widget dispatches
      * ONLY when it creates a NEW conversation (not on sessionStorage resume).
-     * We use it purely as the "new conversation identity" signal and run the
-     * link asynchronously — we do NOT call preventDefault()/done() here, so the
-     * widget proceeds immediately; the JWT poll in performAuthLink waits for the
-     * new conversation's token to land.
+     * Supply the current shopper ID before the widget creates the conversation
+     * so typed cart actions use the storefront basket. Auth-link runs asynchronously.
      */
     useEffect(() => {
         if (!isCommerceClientReady) {
             return
         }
-        const handleWidgetReady = () => {
+        const handleWidgetReady = (event) => {
+            const {usid: currentUsid} = identityRef.current
+            if (currentUsid) {
+                event.detail?.setHiddenPrechatFields?.({UsId: currentUsid})
+            }
+
             // Clear-chat can dispatch this event before storage rotates. Wait for
             // the new token rather than authenticating the previous conversation.
             const excludedJWT =
@@ -1148,6 +1168,7 @@ const CommerceClientAgentWindow = ({
             enableEscalationToAgent: cc_enableEscalationToAgent !== 'false',
             enableDownloadTranscript: cc_enableDownloadTranscript !== 'false',
             enableImageUpload: toOptionalWidgetBoolean(cc_enableImageUpload) ?? false,
+            enableFeedback: toOptionalWidgetBoolean(cc_enableFeedback) ?? false,
             routingAttributes: resolveCommerceClientRoutingAttributes({
                 cc_routingAttributes,
                 cc_cdnVersion,
@@ -1184,7 +1205,13 @@ const CommerceClientAgentWindow = ({
             showProductDescription: toOptionalWidgetBoolean(cc_showProductDescription),
             showProductCaptions: toOptionalWidgetBoolean(cc_showProductCaptions),
             promptsConfig: cc_promptsConfig,
-            enablePageContext: toOptionalWidgetBoolean(cc_enablePageContext)
+            enableOrderTracking: toOptionalWidgetBoolean(cc_enableOrderTracking),
+            enablePageContext: toOptionalWidgetBoolean(cc_enablePageContext),
+            cartTransport: normalizeCartTransport(cc_cartTransport),
+            storefrontCartPageUrl:
+                normalizeCartTransport(cc_cartTransport) === 'direct'
+                    ? normalizeCartPageUrl(cc_storefrontCartPageUrl)
+                    : ''
         }),
         [
             commerceClientElementId,
@@ -1196,6 +1223,7 @@ const CommerceClientAgentWindow = ({
             cc_enableEscalationToAgent,
             cc_enableDownloadTranscript,
             cc_enableImageUpload,
+            cc_enableFeedback,
             cc_routingAttributes,
             cc_cdnVersion,
             commerceClientScriptSourceUrl,
@@ -1222,7 +1250,10 @@ const CommerceClientAgentWindow = ({
             cc_showProductDescription,
             cc_showProductCaptions,
             cc_promptsConfig,
-            cc_enablePageContext
+            cc_enableOrderTracking,
+            cc_enablePageContext,
+            cc_cartTransport,
+            cc_storefrontCartPageUrl
         ]
     )
 
@@ -1231,6 +1262,10 @@ const CommerceClientAgentWindow = ({
 
     return (
         <>
+            <CommerceClientCart
+                transport={widgetOptions.cartTransport}
+                ready={isCommerceClientReady}
+            />
             <div id={commerceClientElementId} data-testid="commerce-client-agent-widget" />
             {/* Gate the FAB on bundle load; before injection there is no widget for its click to reach. */}
             {showFab && scriptLoadStatus?.loaded && !scriptLoadStatus?.error && (

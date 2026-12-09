@@ -24,7 +24,7 @@
     "@salesforce/pwa-kit-runtime": "3.22.0-dev",
     "@tanstack/react-query": "^4.28.0",
     "@types/loadable__component": "~5.13.4",
-    "@types/node": "~16.0.3",
+    "@types/node": "~18.19.130",
     "@types/react": "~18.2.0",
     "@types/react-dom": "~18.2.1",
     "@types/react-router-dom": "~5.3.3",
@@ -36,7 +36,7 @@
     "typescript": "4.9.5"
   },
   "engines": {
-    "node": "^18.0.0 || ^20.0.0 || ^22.0.0 || ^24.0.0",
+    "node": "^18.0.0 || ^20.0.0 || ^22.0.0 || ^24.0.0 || ^26.0.0",
     "npm": "^9.0.0 || ^10.0.0 || ^11.0.0"
   },
   "mobify": {

@@ -1,6 +1,8 @@
 ## v3.22.0-dev (Oct 09, 2026)
 - [Feature] Add `createSharePreviewMiddleware` Express guard middleware and `useApplyPreviewContext` React hook for share-preview links. The middleware blocks `previewContext` tokens in production and strips invalid tokens; valid tokens pass through to the React layer where the hook calls `ShopperExperience.applyPreviewContext` during SSR prepass with existing SLAS auth, ensuring Page Designer content renders with the correct shopper context.
 - [Security] Add `previewContext` to `REDACTED_LOG_QUERY_PARAMS` so share-preview JWTs are masked in request logs.
+- Add Node 26 support.
+- The startup Node version check now warns for Node versions Managed Runtime does not support (22 and 24) instead of using the package `engines` range.
 - The SLAS private client proxy now sends the `x-slas-client-auth` header (raw base64 private client credentials) on `/oauth2/login` and `/oauth2/authorize`, so private clients work with SLAS strict client auth. `/oauth2/authorize` (GET) is added to the default `SLAS_PRIVATE_PROXY_ALLOWLIST`, and `SlasProxyAuthType.SLAS_CLIENT_AUTH` is added for custom allow-lists. `/oauth2/trusted-agent/token` continues to use `_sfdc_client_auth`.
 - Request logs now mask the `token`, `login_id`, and `email` query parameter values, matched case-insensitively (for example in passwordless and reset password links) so shopper emails and one-time tokens are not written to logs. [#4092](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4092)
 ## v3.21.0 (Oct 08, 2026)

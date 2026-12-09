@@ -33,10 +33,12 @@ const onClient = typeof window !== 'undefined'
  * @param {string} options.scrt2Url - SCRT2 instance URL for Salesforce messaging
  * @param {string} options.orgId - Salesforce organization ID
  * @param {string} options.esDeveloperName - Embedded Service developer name
- * @param {string} [options.capabilitiesVersion] - Embedded Messaging capabilities version (defaults to '65')
+ * @param {string} [options.capabilitiesVersion] - Embedded Messaging capabilities version (defaults to '66')
  * @param {boolean} [options.enableEscalationToAgent=true] - Whether shoppers can escalate to a human agent
  * @param {boolean} [options.enableDownloadTranscript=true] - Whether shoppers can download the chat transcript
  * @param {boolean} [options.enableImageUpload=false] - Whether shoppers can upload images in the chat
+ * @param {boolean} [options.enableOrderTracking] - Forwarded as `messagingConfig.enableOrderTracking` when set; shows the order lookup form and order status blocks. Omitted when undefined so the widget's own default (off) applies
+ * @param {boolean} [options.enableFeedback=false] - Whether shoppers see thumbs up/down feedback controls under the newest Agentforce reply. Commerce Client bundles older than 1.67.0 ignore it
  * @param {boolean} [options.enablePageContext] - Opt in to widget-owned page-context snapshots and transport
  * @param {Object} [options.initialPageContext] - Resolved PDP context seeded through the public API before widget mount
  * @param {Object} [options.routingAttributes] - Optional Agentforce routing attributes
@@ -74,6 +76,7 @@ const injectCommerceClientWidget = ({
     enableEscalationToAgent = true,
     enableDownloadTranscript = true,
     enableImageUpload = false,
+    enableFeedback = false,
     initialPageContext,
     routingAttributes,
     logoUrl,
@@ -95,7 +98,10 @@ const injectCommerceClientWidget = ({
     showProductDescription,
     showProductCaptions,
     promptsConfig,
-    enablePageContext
+    enableOrderTracking,
+    enablePageContext,
+    cartTransport,
+    storefrontCartPageUrl
 } = {}) => {
     if (!onClient) return false
 
@@ -115,13 +121,17 @@ const injectCommerceClientWidget = ({
             capabilitiesVersion,
             enableEscalationToAgent,
             enableDownloadTranscript,
-            enableImageUpload
+            enableImageUpload,
+            enableFeedback
         }
         if (routingAttributes && typeof routingAttributes === 'object') {
             messagingConfig.routingAttributes = routingAttributes
         }
         if (typeof showProductCaptions === 'boolean') {
             messagingConfig.showProductCaptions = showProductCaptions
+        }
+        if (typeof enableOrderTracking === 'boolean') {
+            messagingConfig.enableOrderTracking = enableOrderTracking
         }
         if (typeof enablePageContext === 'boolean') {
             messagingConfig.enablePageContext = enablePageContext
@@ -146,6 +156,11 @@ const injectCommerceClientWidget = ({
                 // The bundle may retain proxy state from an earlier mount.
                 pageContext.clear()
             }
+        }
+
+        if (cartTransport === 'direct') {
+            messagingConfig.cartTransport = 'direct'
+            if (storefrontCartPageUrl) messagingConfig.storefrontCartPageUrl = storefrontCartPageUrl
         }
 
         commerceClient.injectMessagingWidget({
