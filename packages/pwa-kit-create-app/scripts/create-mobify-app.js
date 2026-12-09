@@ -436,7 +436,7 @@ const main = async (opts) => {
         console.log('')
         console.warn(
             `Node ${foundNode} is not one of the versions ` +
-                `Managed Runtime currently supports: 22.x and 24.x. ` +
+                `Managed Runtime currently supports: ${MRT_SUPPORTED_NODE}. ` +
                 `Deploying with this Node version may not work as expected.`
         )
         console.log('')

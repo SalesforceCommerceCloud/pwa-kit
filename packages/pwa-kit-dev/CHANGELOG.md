@@ -1,4 +1,4 @@
-## v2.11.1-dev
+## v2.12.0-dev
 - Add Node 26 support.
 
 ## v2.11.0 (Mar 30, 2026)
