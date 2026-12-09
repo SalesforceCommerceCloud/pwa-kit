@@ -1,3 +1,7 @@
+## v2.11.1-dev
+- Add Node 26 support.
+- The Node version warning now reflects the Node versions Managed Runtime supports (22 and 24) instead of the generator's `engines` range.
+
 ## v2.11.0 (Mar 30, 2026)
 - Add Node 24 support. Drop Node 16 support
 - Update generated demo app environment to aaia_prd

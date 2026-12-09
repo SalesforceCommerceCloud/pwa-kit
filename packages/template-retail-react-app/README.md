@@ -16,7 +16,7 @@ Developers don’t have to worry about the underlying infrastructure, whether th
 
 ## Requirements
 
--   Node 18, 20, 22, or 24
+-   Node 18, 20, 22, 24, or 26
 -   npm 9 or later
 
 ## Get Started

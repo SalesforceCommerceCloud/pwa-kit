@@ -1,3 +1,6 @@
+## v2.11.1-dev
+- Add Node 26 support.
+
 ## v2.11.0 (Mar 30, 2026)
 - Add Node 24 support. Drop Node 16 support
 - Bump commerce-sdk-react dependency to support Node 24
