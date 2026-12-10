@@ -186,7 +186,7 @@ const options = {
     // Set this to false if using a SLAS public client
     // When setting this to true, make sure to also set the PWA_KIT_SLAS_CLIENT_SECRET
     // environment variable as this endpoint will return HTTP 501 if it is not set
-    useSLASPrivateClient: false,
+    useSLASPrivateClient: true,
 
     // To extend the SLAS private-client proxy allow-list, supply
     // `slasPrivateClientAllowList`. See the built-in list in pwa-kit-runtime
@@ -230,7 +230,7 @@ const options = {
         enabled: false,
 
         // The origin of the SFCC instance (i.e. the instance that is being proxied to which hosts the storefront).
-        sfccOrigin: 'https://zzrf-001.dx.commercecloud.salesforce.com',
+        sfccOrigin: 'https://zymf-007.dx.commercecloud.salesforce.com',
 
         // The MRT rules to apply to the hybrid proxy.
         // These rules determine which requests are handled by PWA Kit (MRT) vs proxied to SFCC. The same rules should be used in the eCDN rules for the same requests.
@@ -1175,7 +1175,10 @@ const {handler} = runtime.createHandler(options, (app) => {
         res.redirect(302, `/${req.params.site}/${defaultLocale}/preview/component${search}`)
     })
 
-    app.get('*', sharePreviewMiddleware)
+    app.get('*', (req, res, next) => {
+        if (!getConfig()?.app?.sharePreview?.enabled) return next()
+        return sharePreviewMiddleware(req, res, next)
+    })
     app.get('*', runtime.render)
 })
 // SSR requires that we export a single handler function called 'get', that

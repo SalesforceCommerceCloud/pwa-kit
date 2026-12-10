@@ -21,12 +21,12 @@ const PreviewContext = createContext({isApplyingPreviewContext: false})
  * page data refetches with the preview context applied. Strips the param from
  * the URL after mount.
  */
-export const useApplyPreviewContext = () => {
+export const useApplyPreviewContext = ({enabled = true} = {}) => {
     const {search} = useLocation()
     const queryClient = useQueryClient()
     const [hasInvalidated, setHasInvalidated] = useState(false)
 
-    const previewToken = new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM)
+    const previewToken = enabled ? new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM) : null
 
     const {isSuccess, isError} = useApplyPreviewContextQuery(previewToken)
 

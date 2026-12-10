@@ -196,8 +196,9 @@ module.exports = {
                 callbackURI: '/registration-verification-callback'
             }
         },
-        defaultSite: 'RefArchGlobal',
+        defaultSite: 'PWA',
         siteAliases: {
+            PWA: 'global',
             RefArch: 'us',
             RefArchGlobal: 'global'
         },
@@ -211,11 +212,11 @@ module.exports = {
             },
             proxyPath: `/mobify/proxy/api`,
             parameters: {
-                clientId: 'c9c45bfd-0ed3-4aa2-9971-40f88962b836',
+                clientId: '16fd2eb2-8bfc-4c02-8842-3081f6d4bee5',
                 notifyClientId: 'cdaa0bde-f866-4bf9-941a-e0fe5076db42',
-                organizationId: 'f_ecom_zzrf_001',
-                shortCode: 'kv7kzm78',
-                siteId: 'RefArchGlobal'
+                organizationId: 'f_ecom_zymf_007',
+                shortCode: 'sandbox-001',
+                siteId: 'PWA'
             }
             // Optional: Set the domain for auth cookies to share them across subdomains.
             // If not set, cookies default to the current host.
@@ -263,6 +264,9 @@ module.exports = {
                 max: 5
             }
         },
+        sharePreview: {
+            enabled: true
+        },
         multishipEnabled: true,
         embeddedAgent: {
             enabled: false,
@@ -299,11 +303,11 @@ module.exports = {
         enableHttpOnlySessionCookies: false,
         proxyConfigs: [
             {
-                host: 'kv7kzm78.api.commercecloud.salesforce.com',
+                host: 'sandbox-001.api.commercecloud.salesforce.com',
                 path: 'api'
             },
             {
-                host: 'zzrf-001.dx.commercecloud.salesforce.com',
+                host: 'zymf-007.dx.commercecloud.salesforce.com',
                 path: 'ocapi'
             }
         ]

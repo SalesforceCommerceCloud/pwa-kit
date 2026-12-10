@@ -312,8 +312,9 @@ const StorefrontApp = (props) => {
         })
     }, [])
 
-    // Apply share-preview context on the client
-    const previewState = useApplyPreviewContext()
+    // Apply share-preview context on the client (when enabled in config)
+    const sharePreviewEnabled = getConfig()?.app?.sharePreview?.enabled
+    const previewState = useApplyPreviewContext({enabled: sharePreviewEnabled})
 
     // Handle updating the shopper context
     useUpdateShopperContext()
