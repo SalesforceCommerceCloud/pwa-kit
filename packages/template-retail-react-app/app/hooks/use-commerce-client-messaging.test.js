@@ -490,6 +490,34 @@ describe('injectCommerceClientWidget', () => {
             global.window = originalWindow
         }
     })
+
+    test('forwards locale and translation catalogs when provided', () => {
+        const translations = {header: {title: 'Bienvenue'}}
+        const translationOverrides = {input: {placeholder: 'Posez une question'}}
+
+        injectCommerceClientWidget({
+            ...messagingFields,
+            locale: 'fr-FR',
+            translations,
+            translationOverrides
+        })
+
+        expect(mockInject).toHaveBeenCalledWith(
+            expect.objectContaining({locale: 'fr-FR', translations, translationOverrides})
+        )
+    })
+
+    test('omits invalid translation catalogs', () => {
+        injectCommerceClientWidget({
+            ...messagingFields,
+            translations: [],
+            translationOverrides: 'not-an-object'
+        })
+
+        const config = mockInject.mock.calls[0][0]
+        expect(config).not.toHaveProperty('translations')
+        expect(config).not.toHaveProperty('translationOverrides')
+    })
 })
 
 describe('useCommerceClientMessaging', () => {
