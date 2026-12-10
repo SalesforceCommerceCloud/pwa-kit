@@ -14,9 +14,9 @@ const PREVIEW_CONTEXT_PARAM = 'previewContext'
 /**
  * Hook that applies a share-preview context token via the ShopperExperience API.
  *
- * During SSR prepass, the query runs with suspense so the preview context is applied
- * before page data queries execute — ensuring the server-rendered HTML contains
- * the targeted Page Designer content. The result is dehydrated and reused on the client.
+ * Runs client-side only. After the preview context is applied to the client's
+ * SLAS session, page data queries can be invalidated and refetched to render
+ * the targeted Page Designer content.
  *
  * @param previewToken - The JWT token from the `previewContext` query param, or null/undefined if not present.
  * @group ShopperExperience
@@ -31,14 +31,14 @@ export const useApplyPreviewContext = (previewToken: string | null | undefined) 
     )
 
     return useReactQuery(
-        ['/commerce-sdk-react', PREVIEW_CONTEXT_PARAM],
+        ['/commerce-sdk-react', PREVIEW_CONTEXT_PARAM, previewToken],
         async () => {
             await authenticatedMethod({body: {token: previewToken!}})
             return {applied: true}
         },
         {
-            enabled: !!previewToken,
-            suspense: typeof window === 'undefined',
+            enabled: !!previewToken && typeof window !== 'undefined',
+            staleTime: Infinity,
             refetchOnMount: false,
             retry: false,
             useErrorBoundary: false,

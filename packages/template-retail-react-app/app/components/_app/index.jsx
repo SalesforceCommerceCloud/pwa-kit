@@ -67,7 +67,10 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useStoreLocatorModal} from '@salesforce/retail-react-app/app/hooks/use-store-locator'
 import {useUpdateShopperContext} from '@salesforce/retail-react-app/app/hooks/use-update-shopper-context'
-import {useApplyPreviewContext} from '@salesforce/retail-react-app/app/hooks/use-apply-preview-context'
+import {
+    useApplyPreviewContext,
+    PreviewContextProvider
+} from '@salesforce/retail-react-app/app/hooks/use-apply-preview-context'
 import {useAttribution} from '@salesforce/retail-react-app/app/hooks/use-attribution'
 
 // HOCs
@@ -309,8 +312,8 @@ const StorefrontApp = (props) => {
         })
     }, [])
 
-    // Apply share-preview context from the cookie set by the Express middleware
-    useApplyPreviewContext()
+    // Apply share-preview context on the client
+    const previewState = useApplyPreviewContext()
 
     // Handle updating the shopper context
     useUpdateShopperContext()
@@ -401,6 +404,7 @@ const StorefrontApp = (props) => {
                     // - "compile-translations:pseudo"
                     defaultLocale={DEFAULT_LOCALE}
                 >
+                    <PreviewContextProvider value={previewState}>
                     <CurrencyProvider currency={currency}>
                         <Seo>
                             <meta name="theme-color" content={THEME_COLOR} />
@@ -563,6 +567,7 @@ const StorefrontApp = (props) => {
                             </Box>
                         </Box>
                     </CurrencyProvider>
+                    </PreviewContextProvider>
                 </IntlProvider>
             </StorefrontPreview>
         </Box>

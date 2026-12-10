@@ -86,6 +86,12 @@ describe('createSharePreviewMiddleware', () => {
             expect(next).toHaveBeenCalledTimes(1)
             expect(res.redirect).not.toHaveBeenCalled()
         })
+
+        test('should not set Cache-Control on valid token passthrough', async () => {
+            await middleware(createReq(), res, next)
+
+            expect(res.set).not.toHaveBeenCalled()
+        })
     })
 
     describe('cache control', () => {
@@ -96,12 +102,6 @@ describe('createSharePreviewMiddleware', () => {
             })
 
             await middleware(req, res, next)
-
-            expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
-        })
-
-        test('should set Cache-Control: no-store on valid token passthrough', async () => {
-            await middleware(createReq(), res, next)
 
             expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
         })

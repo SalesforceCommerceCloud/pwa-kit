@@ -34,7 +34,7 @@ function hasParam(req) {
 /**
  * Express middleware that guards the previewContext query param.
  * - Strips empty/invalid tokens via redirect
- * - Valid tokens pass through to the React layer for processing
+ * - Valid tokens pass through to the React layer for client-side processing
  */
 export function createSharePreviewMiddleware() {
     return (req, res, next) => {
@@ -48,7 +48,6 @@ export function createSharePreviewMiddleware() {
                 return next()
             }
 
-            res.set('Cache-Control', 'no-store')
             return next()
         } catch (error) {
             return next(error)
