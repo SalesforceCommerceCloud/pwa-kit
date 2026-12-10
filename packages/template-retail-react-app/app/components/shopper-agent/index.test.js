@@ -2177,15 +2177,6 @@ describe('ShopperAgent Component', () => {
             )
         })
 
-        test('omits invalid cc_ translation catalogs so widget CDN loading remains enabled', () => {
-            renderCommerceClient({cc_translations: null, cc_translationOverrides: []})
-
-            const calls = mockedUseCommerceClientMessaging.mock.calls
-            const widgetOptions = calls[calls.length - 1][1]
-            expect(widgetOptions).not.toHaveProperty('translations')
-            expect(widgetOptions).not.toHaveProperty('translationOverrides')
-        })
-
         test('forwards cc_messageAlignment as the messageAlignment widget option', () => {
             renderCommerceClient({cc_messageAlignment: 'end'})
 

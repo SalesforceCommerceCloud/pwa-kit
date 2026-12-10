@@ -507,17 +507,20 @@ describe('injectCommerceClientWidget', () => {
         )
     })
 
-    test('omits invalid translation catalogs', () => {
-        injectCommerceClientWidget({
-            ...messagingFields,
-            translations: [],
-            translationOverrides: 'not-an-object'
-        })
+    test.each([[null], [[]], ['not-an-object']])(
+        'omits invalid translation catalogs (%p)',
+        (invalidCatalog) => {
+            injectCommerceClientWidget({
+                ...messagingFields,
+                translations: invalidCatalog,
+                translationOverrides: invalidCatalog
+            })
 
-        const config = mockInject.mock.calls[0][0]
-        expect(config).not.toHaveProperty('translations')
-        expect(config).not.toHaveProperty('translationOverrides')
-    })
+            const config = mockInject.mock.calls[0][0]
+            expect(config).not.toHaveProperty('translations')
+            expect(config).not.toHaveProperty('translationOverrides')
+        }
+    )
 })
 
 describe('useCommerceClientMessaging', () => {

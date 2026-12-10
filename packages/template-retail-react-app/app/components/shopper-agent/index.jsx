@@ -629,9 +629,6 @@ const normalizeCommerceClientLocale = (value) => {
     return normalized || undefined
 }
 
-const isTranslationCatalog = (value) =>
-    typeof value === 'object' && value !== null && !Array.isArray(value)
-
 /**
  * Internal component that renders the Commerce Client messaging widget.
  *
@@ -1159,14 +1156,10 @@ const CommerceClientAgentWindow = ({
         persistedOpenRef.current === undefined ? cc_isOpen === 'true' : persistedOpenRef.current
 
     // An explicit merchant locale wins; otherwise synchronize the widget with the active
-    // storefront locale. Invalid/unset catalogs are omitted so the widget can load its CDN catalog.
+    // storefront locale.
     const widgetLocale =
         normalizeCommerceClientLocale(cc_locale) ??
         normalizeCommerceClientLocale(storefrontLocale?.id)
-    const translations = isTranslationCatalog(cc_translations) ? cc_translations : undefined
-    const translationOverrides = isTranslationCatalog(cc_translationOverrides)
-        ? cc_translationOverrides
-        : undefined
 
     // Persist open-state on every change so the panel carries across pages.
     useEffect(() => {
@@ -1220,8 +1213,8 @@ const CommerceClientAgentWindow = ({
             },
             theme: cc_theme,
             ...(widgetLocale ? {locale: widgetLocale} : {}),
-            ...(translations ? {translations} : {}),
-            ...(translationOverrides ? {translationOverrides} : {}),
+            translations: cc_translations,
+            translationOverrides: cc_translationOverrides,
             ...resolveCommerceClientOverrideOptions({cc_overrides, cc_overridesUrl}),
             // Optional widget presentation/behavior configs. Passed through as-is (or
             // string→boolean converted); the injection hook omits any that are unset so
@@ -1270,8 +1263,8 @@ const CommerceClientAgentWindow = ({
             cc_dialogWidth,
             cc_theme,
             widgetLocale,
-            translations,
-            translationOverrides,
+            cc_translations,
+            cc_translationOverrides,
             cc_overridesUrl,
             cc_overrides,
             cc_headerConfig,
