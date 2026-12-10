@@ -48,6 +48,7 @@ export function createSharePreviewMiddleware() {
                 return next()
             }
 
+            res.set('Cache-Control', 'no-store')
             return next()
         } catch (error) {
             return next(error)

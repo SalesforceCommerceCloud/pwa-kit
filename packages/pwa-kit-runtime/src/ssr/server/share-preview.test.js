@@ -99,6 +99,18 @@ describe('createSharePreviewMiddleware', () => {
 
             expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
         })
+
+        test('should set Cache-Control: no-store on valid token passthrough', async () => {
+            await middleware(createReq(), res, next)
+
+            expect(res.set).toHaveBeenCalledWith('Cache-Control', 'no-store')
+        })
+
+        test('should not set Cache-Control when no preview param is present', async () => {
+            await middleware(createReq({query: {}, originalUrl: '/product/123'}), res, next)
+
+            expect(res.set).not.toHaveBeenCalled()
+        })
     })
 
     describe('error handling', () => {
