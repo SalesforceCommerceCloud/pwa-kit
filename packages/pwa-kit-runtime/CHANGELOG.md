@@ -1,5 +1,5 @@
 ## v3.22.0-dev (Oct 09, 2026)
-- [Feature] Add `createSharePreviewMiddleware` Express guard middleware and `useApplyPreviewContext` React hook for share-preview links. The middleware blocks `previewContext` tokens in production and strips invalid tokens; valid tokens pass through to the React layer where the hook calls `ShopperExperience.applyPreviewContext` during SSR prepass with existing SLAS auth, ensuring Page Designer content renders with the correct shopper context.
+- [Feature] Add `createSharePreviewMiddleware` Express guard middleware for share-preview links. Strips empty/invalid `previewContext` tokens via redirect with `Cache-Control: no-store`; valid tokens pass through to the React layer for client-side processing.
 - [Security] Add `previewContext` to `REDACTED_LOG_QUERY_PARAMS` so share-preview JWTs are masked in request logs.
 - Add Node 26 support.
 - The startup Node version check now warns for Node versions Managed Runtime does not support (22 and 24) instead of using the package `engines` range.

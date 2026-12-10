@@ -6,6 +6,7 @@
  */
 
 import React, {createContext, useContext, useEffect, useState} from 'react'
+import PropTypes from 'prop-types'
 import {useLocation} from 'react-router-dom'
 import {useApplyPreviewContext as useApplyPreviewContextQuery} from '@salesforce/commerce-sdk-react'
 import {useQueryClient} from '@tanstack/react-query'
@@ -33,12 +34,14 @@ export const useApplyPreviewContext = () => {
     // Keep isApplyingPreviewContext true until invalidation completes to avoid a flash.
     useEffect(() => {
         if (isSuccess && !hasInvalidated) {
-            queryClient.invalidateQueries({
-                predicate: (query) => {
-                    const key = query.queryKey?.[1]
-                    return key !== PREVIEW_CONTEXT_PARAM
-                }
-            }).then(() => setHasInvalidated(true))
+            queryClient
+                .invalidateQueries({
+                    predicate: (query) => {
+                        const key = query.queryKey?.[1]
+                        return key !== PREVIEW_CONTEXT_PARAM
+                    }
+                })
+                .then(() => setHasInvalidated(true))
         }
     }, [isSuccess, hasInvalidated])
 
@@ -62,6 +65,11 @@ export const useApplyPreviewContext = () => {
  */
 export const PreviewContextProvider = ({children, value}) => {
     return <PreviewContext.Provider value={value}>{children}</PreviewContext.Provider>
+}
+
+PreviewContextProvider.propTypes = {
+    children: PropTypes.node,
+    value: PropTypes.object
 }
 
 /**
