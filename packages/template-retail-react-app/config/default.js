@@ -162,8 +162,13 @@ module.exports = {
             // Optional: pass `cc_promptsConfig` (object) via COMMERCE_AGENT_SETTINGS to configure the
             // prompts extension. Forwarded as `promptsConfig`; requires `isOpen`, `isInline`, and
             // `elementId` to mount, plus optional fields like `staticQuestions` and `promptsDisplay`.
-            // None of the above set a storefront default — the widget applies its own defaults when
-            // a value is omitted.
+            // Optional: pass `cc_locale` (BCP-47 string) to override the active storefront locale
+            // forwarded to the widget. POSIX identifiers such as `fr_FR` are normalized to `fr-FR`.
+            // Optional: pass `cc_translations` (object) to supply a widget translation catalog. When
+            // present, the widget skips its locale CDN fetch. Use `cc_translationOverrides` (object)
+            // for merchant-specific strings layered over the active catalog instead.
+            // Apart from cc_locale falling back to the active storefront locale, the optional
+            // settings above apply no storefront default — the widget uses its own when omitted.
         },
         url: {
             site: 'path',

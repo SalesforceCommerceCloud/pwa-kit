@@ -622,6 +622,13 @@ const CommerceClientCart = ({transport, ready}) => {
 }
 CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: PropTypes.bool}
 
+/** Normalize SFCC-style POSIX locale identifiers to the BCP-47 form used by widget catalogs. */
+const normalizeCommerceClientLocale = (value) => {
+    if (typeof value !== 'string') return undefined
+    const normalized = value.trim().replaceAll('_', '-')
+    return normalized || undefined
+}
+
 /**
  * Internal component that renders the Commerce Client messaging widget.
  *
@@ -675,6 +682,9 @@ CommerceClientCart.propTypes = {transport: PropTypes.string.isRequired, ready: P
  * @param {string} [props.commerceAgentConfiguration.cc_showProductDescription] - When set ('true'/'false'), forwarded as the boolean `showProductDescription`; shows the product description on tiles. Omitted when unset so the widget's own default applies
  * @param {string} [props.commerceAgentConfiguration.cc_showProductCaptions] - When set ('true'/'false'), forwarded as the boolean `messagingConfig.showProductCaptions`; shows product captions in the recommendation carousel. Omitted when unset so the widget's own default applies
  * @param {Object} [props.commerceAgentConfiguration.cc_promptsConfig] - Optional prompts-extension config forwarded as `promptsConfig`. Needs `isOpen`/`isInline`/`elementId` to mount; other fields (e.g. `staticQuestions`, `promptsDisplay`) are optional
+ * @param {string} [props.commerceAgentConfiguration.cc_locale] - Optional BCP-47 widget locale. Defaults to the active storefront locale
+ * @param {Object} [props.commerceAgentConfiguration.cc_translations] - Optional widget translation catalog. When supplied, the widget skips its locale CDN fetch
+ * @param {Object} [props.commerceAgentConfiguration.cc_translationOverrides] - Optional merchant string overrides layered over the active widget translation catalog
  * @returns {JSX.Element} A container element the Commerce Client widget is rendered into
  */
 const CommerceClientAgentWindow = ({
@@ -725,7 +735,10 @@ const CommerceClientAgentWindow = ({
         cc_enableOrderTracking,
         cc_enablePageContext,
         cc_cartTransport,
-        cc_storefrontCartPageUrl
+        cc_storefrontCartPageUrl,
+        cc_locale,
+        cc_translations,
+        cc_translationOverrides
     } = commerceAgentConfiguration
 
     const navigate = useNavigation()
@@ -776,6 +789,7 @@ const CommerceClientAgentWindow = ({
     // Loads the Commerce Client messaging UMD bundle, which exposes window.CimulateMessaging.
     const scriptLoadStatus = useScript(resolveCommerceClientScriptUrl(commerceAgentConfiguration))
     const {formatMessage} = useIntl()
+    const {locale: storefrontLocale} = useMultiSite()
     const toast = useToast()
     const toastRef = useRef(toast)
     toastRef.current = toast
@@ -1141,6 +1155,12 @@ const CommerceClientAgentWindow = ({
     const initialIsOpen =
         persistedOpenRef.current === undefined ? cc_isOpen === 'true' : persistedOpenRef.current
 
+    // An explicit merchant locale wins; otherwise synchronize the widget with the active
+    // storefront locale.
+    const widgetLocale =
+        normalizeCommerceClientLocale(cc_locale) ??
+        normalizeCommerceClientLocale(storefrontLocale?.id)
+
     // Persist open-state on every change so the panel carries across pages.
     useEffect(() => {
         if (!onClient) return undefined
@@ -1192,6 +1212,9 @@ const CommerceClientAgentWindow = ({
                 }
             },
             theme: cc_theme,
+            ...(widgetLocale ? {locale: widgetLocale} : {}),
+            translations: cc_translations,
+            translationOverrides: cc_translationOverrides,
             ...resolveCommerceClientOverrideOptions({cc_overrides, cc_overridesUrl}),
             // Optional widget presentation/behavior configs. Passed through as-is (or
             // string→boolean converted); the injection hook omits any that are unset so
@@ -1239,6 +1262,9 @@ const CommerceClientAgentWindow = ({
             cc_widgetPosition,
             cc_dialogWidth,
             cc_theme,
+            widgetLocale,
+            cc_translations,
+            cc_translationOverrides,
             cc_overridesUrl,
             cc_overrides,
             cc_headerConfig,

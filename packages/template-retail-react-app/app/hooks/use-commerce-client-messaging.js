@@ -19,6 +19,9 @@ import {
 
 const onClient = typeof window !== 'undefined'
 
+const isTranslationCatalog = (value) =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+
 /**
  * Injects the Commerce Client messaging widget into the page using the global
  * `window.CimulateMessaging.injectMessagingWidget` exposed by the messaging
@@ -65,6 +68,9 @@ const onClient = typeof window !== 'undefined'
  * @param {boolean} [options.showProductDescription] - Forwarded as `showProductDescription` when set; shows the product description on product tiles. Omitted when undefined so the widget's own default applies
  * @param {boolean} [options.showProductCaptions] - Forwarded as `messagingConfig.showProductCaptions` when set; shows product captions in the recommendation carousel. Omitted when undefined so the widget's own default applies
  * @param {Object} [options.promptsConfig] - Prompts-extension config forwarded as `promptsConfig`. The extension mounts into a merchant-supplied `elementId` and needs `isOpen`/`isInline`/`elementId`; other fields (e.g. `staticQuestions`, `promptsDisplay`) are optional
+ * @param {string} [options.locale] - BCP-47 locale used by the widget translation catalog
+ * @param {Object} [options.translations] - Optional full or partial widget translation catalog
+ * @param {Object} [options.translationOverrides] - Optional merchant overrides layered over the active catalog
  * @returns {boolean} True when the widget injection was invoked, false otherwise
  */
 const injectCommerceClientWidget = ({
@@ -101,7 +107,10 @@ const injectCommerceClientWidget = ({
     enableOrderTracking,
     enablePageContext,
     cartTransport,
-    storefrontCartPageUrl
+    storefrontCartPageUrl,
+    locale,
+    translations,
+    translationOverrides
 } = {}) => {
     if (!onClient) return false
 
@@ -182,6 +191,9 @@ const injectCommerceClientWidget = ({
                 }
             },
             theme,
+            ...(locale ? {locale} : {}),
+            ...(isTranslationCatalog(translations) ? {translations} : {}),
+            ...(isTranslationCatalog(translationOverrides) ? {translationOverrides} : {}),
             ...(overridesUrl ? {overridesUrl} : {}),
             ...(overrides && typeof overrides === 'object' ? {overrides} : {}),
             ...(headerConfig && typeof headerConfig === 'object' ? {headerConfig} : {}),
