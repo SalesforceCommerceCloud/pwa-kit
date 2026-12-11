@@ -1,3 +1,4 @@
+## v3.22.0-nightly-20261211080314 (Dec 11, 2026)
 ## v3.22.0-dev (Oct 09, 2026)
 - [Feature] Add `createSharePreviewMiddleware` Express guard middleware for share-preview links. Strips empty/invalid `previewContext` tokens via redirect with `Cache-Control: no-store`; valid tokens pass through to the React layer for client-side processing.
 - [Security] Add `previewContext` to `REDACTED_LOG_QUERY_PARAMS` so share-preview JWTs are masked in request logs.
