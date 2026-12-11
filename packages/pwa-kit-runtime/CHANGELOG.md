@@ -1,4 +1,6 @@
 ## v3.22.0-dev (Oct 09, 2026)
+- [Feature] Add `createSharePreviewMiddleware` Express guard middleware for share-preview links. Strips empty/invalid `previewContext` tokens via redirect with `Cache-Control: no-store`; valid tokens pass through to the React layer for client-side processing.
+- [Security] Add `previewContext` to `REDACTED_LOG_QUERY_PARAMS` so share-preview JWTs are masked in request logs.
 - Add Node 26 support.
 - The startup Node version check now warns for Node versions Managed Runtime does not support (22 and 24) instead of using the package `engines` range.
 - The SLAS private client proxy now sends the `x-slas-client-auth` header (raw base64 private client credentials) on `/oauth2/login` and `/oauth2/authorize`, so private clients work with SLAS strict client auth. `/oauth2/authorize` (GET) is added to the default `SLAS_PRIVATE_PROXY_ALLOWLIST`, and `SlasProxyAuthType.SLAS_CLIENT_AUTH` is added for custom allow-lists. `/oauth2/trusted-agent/token` continues to use `_sfdc_client_auth`.

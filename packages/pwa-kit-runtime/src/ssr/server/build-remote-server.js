@@ -263,7 +263,12 @@ const MRT_SUPPORTED_NODE = '^22.0.0 || ^24.0.0'
  *
  * @private
  */
-export const REDACTED_LOG_QUERY_PARAMS = Object.freeze(['token', 'login_id', 'email'])
+export const REDACTED_LOG_QUERY_PARAMS = Object.freeze([
+    'token',
+    'login_id',
+    'email',
+    'previewcontext'
+])
 
 /**
  * Masks the values of sensitive query parameters (matched case-insensitively) in a

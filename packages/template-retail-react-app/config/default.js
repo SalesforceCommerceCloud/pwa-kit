@@ -268,6 +268,9 @@ module.exports = {
                 max: 5
             }
         },
+        sharePreview: {
+            enabled: true
+        },
         multishipEnabled: true,
         embeddedAgent: {
             enabled: false,

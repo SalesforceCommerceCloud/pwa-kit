@@ -67,6 +67,10 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useStoreLocatorModal} from '@salesforce/retail-react-app/app/hooks/use-store-locator'
 import {useUpdateShopperContext} from '@salesforce/retail-react-app/app/hooks/use-update-shopper-context'
+import {
+    useApplyPreviewContext,
+    PreviewContextProvider
+} from '@salesforce/retail-react-app/app/hooks/use-apply-preview-context'
 import {useAttribution} from '@salesforce/retail-react-app/app/hooks/use-attribution'
 
 // HOCs
@@ -308,6 +312,10 @@ const StorefrontApp = (props) => {
         })
     }, [])
 
+    // Apply share-preview context on the client (when enabled in config)
+    const sharePreviewEnabled = getConfig()?.app?.sharePreview?.enabled
+    const previewState = useApplyPreviewContext({enabled: sharePreviewEnabled})
+
     // Handle updating the shopper context
     useUpdateShopperContext()
 
@@ -397,168 +405,180 @@ const StorefrontApp = (props) => {
                     // - "compile-translations:pseudo"
                     defaultLocale={DEFAULT_LOCALE}
                 >
-                    <CurrencyProvider currency={currency}>
-                        <Seo>
-                            <meta name="theme-color" content={THEME_COLOR} />
-                            <meta name="apple-mobile-web-app-title" content={DEFAULT_SITE_TITLE} />
-                            <link
-                                rel="apple-touch-icon"
-                                href={getAssetUrl('static/img/global/apple-touch-icon.png')}
-                            />
-                            <link rel="manifest" href={getAssetUrl('static/manifest.json')} />
+                    <PreviewContextProvider value={previewState}>
+                        <CurrencyProvider currency={currency}>
+                            <Seo>
+                                <meta name="theme-color" content={THEME_COLOR} />
+                                <meta
+                                    name="apple-mobile-web-app-title"
+                                    content={DEFAULT_SITE_TITLE}
+                                />
+                                <link
+                                    rel="apple-touch-icon"
+                                    href={getAssetUrl('static/img/global/apple-touch-icon.png')}
+                                />
+                                <link rel="manifest" href={getAssetUrl('static/manifest.json')} />
 
-                            {/* Urls for all localized versions of this page (including current page)
+                                {/* Urls for all localized versions of this page (including current page)
                             For more details on hrefLang, see https://developers.google.com/search/docs/advanced/crawling/localized-versions */}
-                            {site.l10n?.supportedLocales.map((locale) => (
+                                {site.l10n?.supportedLocales.map((locale) => (
+                                    <link
+                                        rel="alternate"
+                                        hrefLang={locale.id.toLowerCase()}
+                                        href={getHrefForLocale(locale.id)}
+                                        key={locale.id}
+                                    />
+                                ))}
+                                {/* A general locale as fallback. For example: "en" if default locale is "en-GB" */}
                                 <link
                                     rel="alternate"
-                                    hrefLang={locale.id.toLowerCase()}
+                                    hrefLang={site.l10n.defaultLocale.slice(0, 2)}
                                     href={getHrefForLocale(locale.id)}
-                                    key={locale.id}
                                 />
-                            ))}
-                            {/* A general locale as fallback. For example: "en" if default locale is "en-GB" */}
-                            <link
-                                rel="alternate"
-                                hrefLang={site.l10n.defaultLocale.slice(0, 2)}
-                                href={getHrefForLocale(locale.id)}
-                            />
-                            {/* A wider fallback for user locales that the app does not support */}
-                            <link rel="alternate" hrefLang="x-default" href={`${appOrigin}/`} />
-                        </Seo>
+                                {/* A wider fallback for user locales that the app does not support */}
+                                <link rel="alternate" hrefLang="x-default" href={`${appOrigin}/`} />
+                            </Seo>
 
-                        {commerceAgentConfiguration?.enabled === 'true' && (
-                            <ShopperAgent
-                                commerceAgentConfiguration={commerceAgentConfiguration}
-                                basketDoneLoading={basketQueryLastUpdateTime > 0}
-                            />
-                        )}
-
-                        <ScrollToTop />
-
-                        {pagePushActive && <Global styles={pagePushPanelStyles} />}
-                        <Box id="app" display="flex" flexDirection="column" flex={1}>
-                            <SkipNavLink zIndex="skipLink">Skip to Content</SkipNavLink>
-                            {storeLocatorEnabled && (
-                                <StoreLocatorModal
-                                    isOpen={isStoreLocatorOpen}
-                                    onClose={onCloseStoreLocator}
+                            {commerceAgentConfiguration?.enabled === 'true' && (
+                                <ShopperAgent
+                                    commerceAgentConfiguration={commerceAgentConfiguration}
+                                    basketDoneLoading={basketQueryLastUpdateTime > 0}
                                 />
                             )}
-                            <Box id={CC_HEADER_ID} {...styles.headerWrapper}>
-                                <Island hydrateOn={'visible'}>
-                                    {!isCheckout ? (
-                                        <>
-                                            {embeddedHeader && (
-                                                // The announcement `<Region>` renders in
-                                                // *component mode*, which has no Suspense
-                                                // boundary of its own. In production the
-                                                // registry discovers components via lazy
-                                                // importers, so `<Component>` throws
-                                                // `registry.preload()`'s promise to suspend on
-                                                // first render. `renderToString` (SSR) rethrows
-                                                // an uncaught suspend, blanking the tree (a 500).
-                                                // Provide the boundary here so SSR streams the
-                                                // fallback instead of crashing.
-                                                <Suspense fallback={null}>
-                                                    <EmbeddedSubtreeProvider embedded>
-                                                        <Region
-                                                            component={embeddedHeader}
-                                                            regionId="announcement"
+
+                            <ScrollToTop />
+
+                            {pagePushActive && <Global styles={pagePushPanelStyles} />}
+                            <Box id="app" display="flex" flexDirection="column" flex={1}>
+                                <SkipNavLink zIndex="skipLink">Skip to Content</SkipNavLink>
+                                {storeLocatorEnabled && (
+                                    <StoreLocatorModal
+                                        isOpen={isStoreLocatorOpen}
+                                        onClose={onCloseStoreLocator}
+                                    />
+                                )}
+                                <Box id={CC_HEADER_ID} {...styles.headerWrapper}>
+                                    <Island hydrateOn={'visible'}>
+                                        {!isCheckout ? (
+                                            <>
+                                                {embeddedHeader && (
+                                                    // The announcement `<Region>` renders in
+                                                    // *component mode*, which has no Suspense
+                                                    // boundary of its own. In production the
+                                                    // registry discovers components via lazy
+                                                    // importers, so `<Component>` throws
+                                                    // `registry.preload()`'s promise to suspend on
+                                                    // first render. `renderToString` (SSR) rethrows
+                                                    // an uncaught suspend, blanking the tree (a 500).
+                                                    // Provide the boundary here so SSR streams the
+                                                    // fallback instead of crashing.
+                                                    <Suspense fallback={null}>
+                                                        <EmbeddedSubtreeProvider embedded>
+                                                            <Region
+                                                                component={embeddedHeader}
+                                                                regionId="announcement"
+                                                            />
+                                                        </EmbeddedSubtreeProvider>
+                                                    </Suspense>
+                                                )}
+                                                <AboveHeader />
+                                                <Header
+                                                    onMenuClick={onOpen}
+                                                    onLogoClick={onLogoClick}
+                                                    onMyCartClick={onCartClick}
+                                                    onMyAccountClick={onAccountClick}
+                                                    onWishlistClick={onWishlistClick}
+                                                    onStoreLocatorClick={onOpenStoreLocator}
+                                                    onAgentClick={shopperAgentActions.open}
+                                                >
+                                                    <HideOnDesktop>
+                                                        <DrawerMenu
+                                                            isOpen={isOpen}
+                                                            onClose={onClose}
+                                                            onLogoClick={onLogoClick}
+                                                            root={
+                                                                categories?.[
+                                                                    CAT_MENU_DEFAULT_ROOT_CATEGORY
+                                                                ]
+                                                            }
+                                                            itemsKey="categories"
+                                                            itemsCountKey="onlineSubCategoriesCount"
+                                                            itemComponent={DrawerMenuItemWithData}
                                                         />
-                                                    </EmbeddedSubtreeProvider>
-                                                </Suspense>
-                                            )}
-                                            <AboveHeader />
-                                            <Header
-                                                onMenuClick={onOpen}
-                                                onLogoClick={onLogoClick}
-                                                onMyCartClick={onCartClick}
-                                                onMyAccountClick={onAccountClick}
-                                                onWishlistClick={onWishlistClick}
-                                                onStoreLocatorClick={onOpenStoreLocator}
-                                                onAgentClick={shopperAgentActions.open}
+                                                    </HideOnDesktop>
+
+                                                    <HideOnMobile>
+                                                        <ListMenu
+                                                            root={
+                                                                categories?.[
+                                                                    CAT_MENU_DEFAULT_ROOT_CATEGORY
+                                                                ]
+                                                            }
+                                                            itemsKey="categories"
+                                                            itemsCountKey="onlineSubCategoriesCount"
+                                                            contentComponent={
+                                                                ListMenuContentWithData
+                                                            }
+                                                        />
+                                                    </HideOnMobile>
+                                                </Header>
+                                            </>
+                                        ) : (
+                                            <CheckoutHeader />
+                                        )}
+                                    </Island>
+                                </Box>
+                                <Box
+                                    display="flex"
+                                    flexDirection="column"
+                                    flex={1}
+                                    {...pagePushProps}
+                                >
+                                    {!isOnline && <OfflineBanner />}
+                                    <AddToCartModalProvider>
+                                        <BonusProductSelectionModalProvider>
+                                            <SkipNavContent
+                                                style={{
+                                                    display: 'flex',
+                                                    flexDirection: 'column',
+                                                    flex: 1,
+                                                    outline: 0
+                                                }}
                                             >
-                                                <HideOnDesktop>
-                                                    <DrawerMenu
-                                                        isOpen={isOpen}
-                                                        onClose={onClose}
-                                                        onLogoClick={onLogoClick}
-                                                        root={
-                                                            categories?.[
-                                                                CAT_MENU_DEFAULT_ROOT_CATEGORY
-                                                            ]
-                                                        }
-                                                        itemsKey="categories"
-                                                        itemsCountKey="onlineSubCategoriesCount"
-                                                        itemComponent={DrawerMenuItemWithData}
-                                                    />
-                                                </HideOnDesktop>
+                                                <Box
+                                                    as="main"
+                                                    id="app-main"
+                                                    role="main"
+                                                    display="flex"
+                                                    flexDirection="column"
+                                                    flex="1"
+                                                >
+                                                    <OfflineBoundary isOnline={false}>
+                                                        <PageDesignerProvider
+                                                            clientId="pwa-kit-client"
+                                                            targetOrigin="*"
+                                                            usid={usid}
+                                                            mode={pageDesignerMode}
+                                                        >
+                                                            <PageDesignerInit />
+                                                            {children}
+                                                        </PageDesignerProvider>
+                                                    </OfflineBoundary>
+                                                </Box>
+                                            </SkipNavContent>
 
-                                                <HideOnMobile>
-                                                    <ListMenu
-                                                        root={
-                                                            categories?.[
-                                                                CAT_MENU_DEFAULT_ROOT_CATEGORY
-                                                            ]
-                                                        }
-                                                        itemsKey="categories"
-                                                        itemsCountKey="onlineSubCategoriesCount"
-                                                        contentComponent={ListMenuContentWithData}
-                                                    />
-                                                </HideOnMobile>
-                                            </Header>
-                                        </>
-                                    ) : (
-                                        <CheckoutHeader />
-                                    )}
-                                </Island>
+                                            <Island hydrateOn={'visible'}>
+                                                {!isCheckout ? <Footer /> : <CheckoutFooter />}
+                                            </Island>
+
+                                            <AuthModal {...authModal} />
+                                            <DntNotification {...dntNotification} />
+                                        </BonusProductSelectionModalProvider>
+                                    </AddToCartModalProvider>
+                                </Box>
                             </Box>
-                            <Box display="flex" flexDirection="column" flex={1} {...pagePushProps}>
-                                {!isOnline && <OfflineBanner />}
-                                <AddToCartModalProvider>
-                                    <BonusProductSelectionModalProvider>
-                                        <SkipNavContent
-                                            style={{
-                                                display: 'flex',
-                                                flexDirection: 'column',
-                                                flex: 1,
-                                                outline: 0
-                                            }}
-                                        >
-                                            <Box
-                                                as="main"
-                                                id="app-main"
-                                                role="main"
-                                                display="flex"
-                                                flexDirection="column"
-                                                flex="1"
-                                            >
-                                                <OfflineBoundary isOnline={false}>
-                                                    <PageDesignerProvider
-                                                        clientId="pwa-kit-client"
-                                                        targetOrigin="*"
-                                                        usid={usid}
-                                                        mode={pageDesignerMode}
-                                                    >
-                                                        <PageDesignerInit />
-                                                        {children}
-                                                    </PageDesignerProvider>
-                                                </OfflineBoundary>
-                                            </Box>
-                                        </SkipNavContent>
-
-                                        <Island hydrateOn={'visible'}>
-                                            {!isCheckout ? <Footer /> : <CheckoutFooter />}
-                                        </Island>
-
-                                        <AuthModal {...authModal} />
-                                        <DntNotification {...dntNotification} />
-                                    </BonusProductSelectionModalProvider>
-                                </AddToCartModalProvider>
-                            </Box>
-                        </Box>
-                    </CurrencyProvider>
+                        </CurrencyProvider>
+                    </PreviewContextProvider>
                 </IntlProvider>
             </StorefrontPreview>
         </Box>
