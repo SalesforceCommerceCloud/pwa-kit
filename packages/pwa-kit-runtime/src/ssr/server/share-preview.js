@@ -8,12 +8,55 @@
 import {parseRequestUrl} from '../../utils/ssr-server/utils'
 
 export const SHARE_PREVIEW_QUERY_PARAM = 'previewContext'
+export const SHARE_PREVIEW_COOKIE_NAME = 'cc-share-preview'
 
 function buildCleanUrl(pathname, params) {
     params.delete(SHARE_PREVIEW_QUERY_PARAM)
     const cleanSearch = params.toString()
     const safePath = pathname.replace(/^\/\/+/, '/')
     return cleanSearch ? `${safePath}?${cleanSearch}` : safePath
+}
+
+function getJwtExpiry(token) {
+    try {
+        const payload = token.split('.')[1]
+        if (!payload) return undefined
+        const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString())
+        return typeof decoded.exp === 'number' ? decoded.exp : undefined
+    } catch {
+        return undefined
+    }
+}
+
+/**
+ * Returns true if the share-preview cookie is present in the given cookie header string.
+ */
+export function isPreviewActive(cookieHeader) {
+    if (!cookieHeader) return false
+    return cookieHeader.split(';').some((c) => c.trim().startsWith(`${SHARE_PREVIEW_COOKIE_NAME}=`))
+}
+
+/**
+ * Returns a Set-Cookie value to mark the session as a share-preview session.
+ * If a JWT token is provided, the cookie Max-Age is derived from the token's exp claim.
+ */
+export function serializePreviewCookie(token) {
+    let maxAge = ''
+    if (token) {
+        const exp = getJwtExpiry(token)
+        if (exp) {
+            const seconds = Math.max(0, exp - Math.floor(Date.now() / 1000))
+            maxAge = `; Max-Age=${seconds}`
+        }
+    }
+    return `${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure${maxAge}`
+}
+
+/**
+ * Returns a Set-Cookie value that clears the share-preview cookie.
+ */
+export function serializeClearPreviewCookie() {
+    return `${SHARE_PREVIEW_COOKIE_NAME}=; Path=/; SameSite=Lax; Secure; Max-Age=0`
 }
 
 /**

@@ -10,10 +10,14 @@ import PropTypes from 'prop-types'
 import {useLocation} from 'react-router-dom'
 import {useApplyPreviewContext as useApplyPreviewContextQuery} from '@salesforce/commerce-sdk-react'
 import {useQueryClient} from '@tanstack/react-query'
+import {
+    SHARE_PREVIEW_COOKIE_NAME,
+    serializePreviewCookie
+} from '@salesforce/pwa-kit-runtime/ssr/server/share-preview'
 
 const PREVIEW_CONTEXT_PARAM = 'previewContext'
 
-const PreviewContext = createContext({isApplyingPreviewContext: false})
+const PreviewContext = createContext({isApplyingPreviewContext: false, isPreviewActive: false})
 
 /**
  * Reads the previewContext query param from the URL, applies the preview context
@@ -26,26 +30,30 @@ export const useApplyPreviewContext = ({enabled = true} = {}) => {
     const queryClient = useQueryClient()
     const [hasInvalidated, setHasInvalidated] = useState(false)
 
-    const previewToken = enabled ? new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM) : null
+    // Capture the token in local state so it survives the URL strip but can be
+    // cleared after apply succeeds to prevent re-application on query invalidation.
+    const [previewToken, setPreviewToken] = useState(() =>
+        enabled ? new URLSearchParams(search).get(PREVIEW_CONTEXT_PARAM) : null
+    )
 
     const {isSuccess, isError} = useApplyPreviewContextQuery(previewToken)
 
-    // After preview context is applied, invalidate all queries to refetch with preview data.
-    // Keep isApplyingPreviewContext true until invalidation completes to avoid a flash.
+    // After preview context is applied, set the preview cookie, clear the token
+    // state so the query can never re-run, and invalidate all queries to refetch
+    // with preview data.
     useEffect(() => {
         if (isSuccess && !hasInvalidated) {
+            if (typeof document !== 'undefined' && previewToken) {
+                document.cookie = serializePreviewCookie(previewToken)
+            }
+            setPreviewToken(null)
             queryClient
-                .invalidateQueries({
-                    predicate: (query) => {
-                        const key = query.queryKey?.[1]
-                        return key !== PREVIEW_CONTEXT_PARAM
-                    }
-                })
+                .invalidateQueries()
                 .then(() => setHasInvalidated(true))
         }
     }, [isSuccess, hasInvalidated])
 
-    // Strip the preview token from the URL after mount.
+    // Strip the preview token from the URL after mount (cosmetic only).
     useEffect(() => {
         if (typeof window === 'undefined') return
         const url = new URL(window.location.href)
@@ -57,7 +65,15 @@ export const useApplyPreviewContext = ({enabled = true} = {}) => {
 
     const isApplyingPreviewContext = !!previewToken && !hasInvalidated && !isError
 
-    return {isApplyingPreviewContext}
+    // Check if preview cookie is present (set after successful apply)
+    const isPreviewActive =
+        typeof document !== 'undefined' &&
+        document.cookie.split(';').some((c) => c.trim().startsWith(`${SHARE_PREVIEW_COOKIE_NAME}=`))
+
+    return {
+        isApplyingPreviewContext,
+        isPreviewActive: isPreviewActive || (isSuccess && hasInvalidated)
+    }
 }
 
 /**
@@ -78,4 +94,12 @@ PreviewContextProvider.propTypes = {
  */
 export const useIsApplyingPreviewContext = () => {
     return useContext(PreviewContext).isApplyingPreviewContext
+}
+
+/**
+ * Returns whether a share-preview session is active (context was applied
+ * and the preview cookie is still present).
+ */
+export const useIsPreviewActive = () => {
+    return useContext(PreviewContext).isPreviewActive
 }

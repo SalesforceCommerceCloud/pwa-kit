@@ -2111,6 +2111,18 @@
   "selected_refinements.filter.in_stock": {
     "defaultMessage": "In Stock"
   },
+  "share_preview_banner.description": {
+    "defaultMessage": "Exiting resets your preview settings."
+  },
+  "share_preview_banner.exit_button": {
+    "defaultMessage": "Exit preview"
+  },
+  "share_preview_banner.exiting": {
+    "defaultMessage": "Exiting..."
+  },
+  "share_preview_banner.title": {
+    "defaultMessage": "You are viewing a custom preview."
+  },
   "shipping_address.action.ship_to_multiple_addresses": {
     "defaultMessage": "Ship to multiple addresses"
   },

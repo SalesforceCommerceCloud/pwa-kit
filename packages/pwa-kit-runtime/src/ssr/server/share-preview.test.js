@@ -4,7 +4,14 @@
  * SPDX-License-Identifier: BSD-3-Clause
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
-import {createSharePreviewMiddleware, SHARE_PREVIEW_QUERY_PARAM} from './share-preview'
+import {
+    createSharePreviewMiddleware,
+    isPreviewActive,
+    serializePreviewCookie,
+    serializeClearPreviewCookie,
+    SHARE_PREVIEW_QUERY_PARAM,
+    SHARE_PREVIEW_COOKIE_NAME
+} from './share-preview'
 
 const JWT_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjE5NDI0MDB9.MOCK'
 
@@ -139,5 +146,65 @@ describe('createSharePreviewMiddleware', () => {
             const [, location] = res.redirect.mock.calls[0]
             expect(location).not.toMatch(/^\/\//)
         })
+    })
+})
+
+describe('isPreviewActive', () => {
+    test('should return true when preview cookie is present', () => {
+        expect(isPreviewActive(`${SHARE_PREVIEW_COOKIE_NAME}=1`)).toBe(true)
+    })
+
+    test('should return true when preview cookie is among other cookies', () => {
+        expect(isPreviewActive(`other=val; ${SHARE_PREVIEW_COOKIE_NAME}=1; another=abc`)).toBe(true)
+    })
+
+    test('should return false when preview cookie is absent', () => {
+        expect(isPreviewActive(undefined)).toBe(false)
+        expect(isPreviewActive('')).toBe(false)
+    })
+
+    test('should return false when only other cookies are present', () => {
+        expect(isPreviewActive('session=abc; other=123')).toBe(false)
+    })
+})
+
+describe('serializePreviewCookie', () => {
+    test('should return a session cookie when no token is provided', () => {
+        expect(serializePreviewCookie()).toBe(
+            `${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure`
+        )
+    })
+
+    test('should include Max-Age derived from JWT exp claim', () => {
+        const futureExp = Math.floor(Date.now() / 1000) + 3600
+        const payload = Buffer.from(JSON.stringify({exp: futureExp})).toString('base64url')
+        const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.MOCK`
+        const cookie = serializePreviewCookie(token)
+        expect(cookie).toMatch(
+            new RegExp(`${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure; Max-Age=\\d+`)
+        )
+    })
+
+    test('should not include Max-Age when JWT has no exp claim', () => {
+        const payload = Buffer.from(JSON.stringify({sub: 'test'})).toString('base64url')
+        const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.MOCK`
+        expect(serializePreviewCookie(token)).toBe(
+            `${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure`
+        )
+    })
+
+    test('should set Max-Age=0 when JWT is already expired', () => {
+        const pastExp = Math.floor(Date.now() / 1000) - 100
+        const payload = Buffer.from(JSON.stringify({exp: pastExp})).toString('base64url')
+        const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.MOCK`
+        expect(serializePreviewCookie(token)).toContain('Max-Age=0')
+    })
+})
+
+describe('serializeClearPreviewCookie', () => {
+    test('should return a cookie with Max-Age=0', () => {
+        expect(serializeClearPreviewCookie()).toBe(
+            `${SHARE_PREVIEW_COOKIE_NAME}=; Path=/; SameSite=Lax; Secure; Max-Age=0`
+        )
     })
 })
