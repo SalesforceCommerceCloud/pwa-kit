@@ -129,6 +129,9 @@ All `COMMERCE_AGENT_SETTINGS` fields for the Commerce Client provider — requir
 - `cc_widgetPosition: "bottom-left" | "bottom-right"` — corner to dock to.
 - `cc_pagePush: "true"` — shifts page content aside for the panel instead of overlaying it (desktop, full-height dialog only).
 - `cc_headerText`, `cc_logoUrl`, `cc_theme`, `cc_searchConfig` — branding and search-input customization.
+- `cc_locale` — overrides the widget locale; when omitted, the active storefront locale is used. POSIX identifiers such as `fr_FR` are normalized to BCP-47 (`fr-FR`).
+- `cc_translations` — supplies a full or partial translation catalog and bypasses the widget locale CDN fetch.
+- `cc_translationOverrides` — layers merchant-specific strings over the active locale catalog without replacing it.
 
 **Widget presentation & behavior settings** — these mirror configs the Commerce Client widget already supports. The storefront forwards each one **only when you set it and applies no storefront default** — omit a setting and the widget keeps its own default (shown below). Object-valued settings are passed as JSON objects in `COMMERCE_AGENT_SETTINGS`; boolean-valued ones are passed as the strings `"true"` / `"false"`.
 

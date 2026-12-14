@@ -2139,6 +2139,44 @@ describe('ShopperAgent Component', () => {
             )
         })
 
+        test('uses and normalizes the active storefront locale for the widget by default', () => {
+            mockedUseMultiSite.mockReturnValue({
+                locale: {id: 'fr_FR', preferredCurrency: 'EUR'},
+                buildUrl: jest.fn()
+            })
+
+            renderCommerceClient()
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({locale: 'fr-FR'})
+            )
+        })
+
+        test('prefers and normalizes an explicitly configured cc_locale', () => {
+            renderCommerceClient({cc_locale: ' pt_BR '})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({locale: 'pt-BR'})
+            )
+        })
+
+        test('forwards configured cc_ translation catalogs', () => {
+            const translations = {header: {title: 'Shop with us'}}
+            const translationOverrides = {input: {placeholder: 'Ask a question'}}
+
+            renderCommerceClient({
+                cc_translations: translations,
+                cc_translationOverrides: translationOverrides
+            })
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({translations, translationOverrides})
+            )
+        })
+
         test('forwards cc_messageAlignment as the messageAlignment widget option', () => {
             renderCommerceClient({cc_messageAlignment: 'end'})
 
