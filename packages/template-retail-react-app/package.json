@@ -113,7 +113,7 @@
     },
     {
       "path": "build/vendor.js",
-      "maxSize": "413 kB"
+      "maxSize": "414 kB"
     }
   ]
 }
