@@ -18,13 +18,14 @@ import logger from '@salesforce/retail-react-app/app/utils/logger-instance'
  */
 const useExitSharePreview = () => {
     const {site} = useMultiSite()
-    const {usid} = useUsid()
+    const {getUsidWhenReady} = useUsid()
     const queryClient = useQueryClient()
     const deleteShopperContext = useShopperContextsMutation('deleteShopperContext')
     const [hasExited, setHasExited] = useState(false)
 
     const exitPreview = useCallback(async () => {
         try {
+            const usid = await getUsidWhenReady()
             await deleteShopperContext.mutateAsync({
                 parameters: {usid, siteId: site.id}
             })
@@ -37,7 +38,7 @@ const useExitSharePreview = () => {
 
         await queryClient.invalidateQueries()
         setHasExited(true)
-    }, [usid, site.id, deleteShopperContext, queryClient])
+    }, [getUsidWhenReady, site.id, deleteShopperContext, queryClient])
 
     return {
         exitPreview,
