@@ -758,6 +758,15 @@ const App = (props) => {
     const pathname = req?.url ? req.url.split('?')[0] : location?.pathname || ''
     const isComponentPreview = COMPONENT_PREVIEW_PATH_RE.test(pathname)
 
+    // Keep catalog/session traffic out of this temporary authentication experiment.
+    if (getConfig()?.app?.taobPoc?.enabled && /\/(taob-poc|callback)\/?$/.test(pathname)) {
+        return (
+            <Box as="main" p={8}>
+                {props.children}
+            </Box>
+        )
+    }
+
     if (isComponentPreview) {
         return <ComponentPreviewApp {...props} />
     }

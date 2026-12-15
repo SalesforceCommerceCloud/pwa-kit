@@ -41,6 +41,7 @@ const CheckoutOneClick = loadable(() => import('./pages/checkout-one-click'), {
 const CheckoutConfirmation = loadable(() => import('./pages/confirmation'), {fallback})
 const SocialLoginRedirect = loadable(() => import('./pages/social-login-redirect'), {fallback})
 const LoginRedirect = loadable(() => import('./pages/login-redirect'), {fallback})
+const TaobPoc = loadable(() => import('./pages/taob-poc'), {fallback})
 const ProductDetail = loadable(() => import('./pages/product-detail'), {fallback})
 const ProductList = loadable(() => import('./pages/product-list'), {
     fallback
@@ -160,6 +161,11 @@ export const getDynamicRoutes = (config = getConfig()) => {
 
     // Add dynamic routes conditionally (only if features are enabled and paths are defined)
     return [
+        config?.app?.taobPoc?.enabled && {
+            path: '/taob-poc',
+            component: TaobPoc,
+            exact: true
+        },
         resetPasswordLandingPath && {
             path: resetPasswordLandingPath,
             component: ResetPassword,

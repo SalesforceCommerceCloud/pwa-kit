@@ -115,6 +115,9 @@ const AppConfig = ({children, locals = {}}) => {
     const requestPath =
         typeof window === 'undefined' ? locals.originalUrl : window.location.pathname
     const isShopperAgentExpressPaymentRoute = isShopperAgentExpressPaymentPath(requestPath)
+    const isTaobPocRoute =
+        locals.appConfig.taobPoc?.enabled &&
+        /\/(taob-poc|callback)\/?$/.test((requestPath || '').split('?')[0])
 
     return (
         <CommerceApiProvider
@@ -129,6 +132,7 @@ const AppConfig = ({children, locals = {}}) => {
             proxy={proxy}
             headers={headers}
             defaultDnt={DEFAULT_DNT_STATE}
+            disableAuthInit={Boolean(isTaobPocRoute)}
             // Set 'enablePWAKitPrivateClient' to true to use SLAS private client login flows.
             // Make sure to also enable useSLASPrivateClient in ssr.js when enabling this setting.
             enablePWAKitPrivateClient={false}
