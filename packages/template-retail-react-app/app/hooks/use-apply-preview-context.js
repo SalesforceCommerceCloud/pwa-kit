@@ -47,7 +47,11 @@ export const useApplyPreviewContext = ({enabled = true} = {}) => {
                 document.cookie = serializePreviewCookie(previewToken)
             }
             setPreviewToken(null)
-            queryClient.invalidateQueries().then(() => setHasInvalidated(true))
+            queryClient
+                .invalidateQueries({
+                    predicate: (query) => !query.queryKey.includes(PREVIEW_CONTEXT_PARAM)
+                })
+                .then(() => setHasInvalidated(true))
         }
     }, [isSuccess, hasInvalidated])
 
