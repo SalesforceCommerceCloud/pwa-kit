@@ -16,12 +16,29 @@ import {
     Text
 } from '@salesforce/retail-react-app/app/components/shared/ui'
 import useExitSharePreview from '@salesforce/retail-react-app/app/hooks/use-exit-share-preview'
+import {getPreviewExpiry} from '@salesforce/pwa-kit-runtime/ssr/server/share-preview'
+
+export function formatTimeRemaining(expiry) {
+    const seconds = Math.max(0, expiry - Math.floor(Date.now() / 1000))
+    const minutes = Math.floor(seconds / 60)
+    const hours = Math.floor(minutes / 60)
+    const days = Math.floor(hours / 24)
+
+    if (days >= 1) return days === 1 ? '1 day' : `${days} days`
+    if (hours >= 1) return hours === 1 ? '1 hour' : `${hours} hours`
+    if (minutes >= 1) return minutes === 1 ? '1 minute' : `${minutes} minutes`
+    return 'less than a minute'
+}
 
 const SharePreviewBanner = () => {
     const intl = useIntl()
     const {exitPreview, isExiting, hasExited} = useExitSharePreview()
 
     if (hasExited) return null
+
+    const expiry =
+        typeof document !== 'undefined' ? getPreviewExpiry(document.cookie) : undefined
+    const expiryText = expiry ? formatTimeRemaining(expiry) : undefined
 
     return (
         <Alert status="info" data-testid="share-preview-banner">
@@ -38,10 +55,19 @@ const SharePreviewBanner = () => {
                     <AlertIcon color="blue.500" />
                     <Box>
                         <Text as="span" fontSize="sm" fontWeight="bold" color="blue.700">
-                            {intl.formatMessage({
-                                id: 'share_preview_banner.title',
-                                defaultMessage: 'You are viewing a custom preview.'
-                            })}
+                            {expiryText
+                                ? intl.formatMessage(
+                                      {
+                                          id: 'share_preview_banner.title_with_expiry',
+                                          defaultMessage:
+                                              'You are viewing a custom preview which expires in {timeRemaining}.'
+                                      },
+                                      {timeRemaining: expiryText}
+                                  )
+                                : intl.formatMessage({
+                                      id: 'share_preview_banner.title',
+                                      defaultMessage: 'You are viewing a custom preview.'
+                                  })}
                         </Text>{' '}
                         <Text as="span" fontSize="sm" color="blue.600">
                             {intl.formatMessage({
@@ -57,8 +83,8 @@ const SharePreviewBanner = () => {
                     onClick={exitPreview}
                     isLoading={isExiting}
                     loadingText={intl.formatMessage({
-                        id: 'share_preview_banner.exiting',
-                        defaultMessage: 'Exiting...'
+                        id: 'share_preview_banner.resetting',
+                        defaultMessage: 'Resetting...'
                     })}
                     flexShrink={0}
                     whiteSpace="nowrap"
@@ -69,8 +95,8 @@ const SharePreviewBanner = () => {
                     _hover={{backgroundColor: 'blue.50'}}
                 >
                     {intl.formatMessage({
-                        id: 'share_preview_banner.exit_button',
-                        defaultMessage: 'Exit preview'
+                        id: 'share_preview_banner.reset_button',
+                        defaultMessage: 'Reset context'
                     })}
                 </Button>
             </Flex>

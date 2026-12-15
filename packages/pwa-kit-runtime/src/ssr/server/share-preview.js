@@ -42,14 +42,31 @@ export function isPreviewActive(cookieHeader) {
  */
 export function serializePreviewCookie(token) {
     let maxAge = ''
+    let cookieValue = '1'
     if (token) {
         const exp = getJwtExpiry(token)
         if (exp) {
             const seconds = Math.max(0, exp - Math.floor(Date.now() / 1000))
             maxAge = `; Max-Age=${seconds}`
+            cookieValue = String(exp)
         }
     }
-    return `${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure${maxAge}`
+    return `${SHARE_PREVIEW_COOKIE_NAME}=${cookieValue}; Path=/; SameSite=Lax; Secure${maxAge}`
+}
+
+/**
+ * Returns the JWT exp timestamp from the share-preview cookie, or undefined.
+ */
+export function getPreviewExpiry(cookieHeader) {
+    if (!cookieHeader) return undefined
+    for (const c of cookieHeader.split(';')) {
+        const trimmed = c.trim()
+        if (trimmed.startsWith(`${SHARE_PREVIEW_COOKIE_NAME}=`)) {
+            const value = Number(trimmed.split('=')[1])
+            return Number.isFinite(value) && value > 0 ? value : undefined
+        }
+    }
+    return undefined
 }
 
 /**

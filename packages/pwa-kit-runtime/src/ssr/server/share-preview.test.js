@@ -7,6 +7,7 @@
 import {
     createSharePreviewMiddleware,
     isPreviewActive,
+    getPreviewExpiry,
     serializePreviewCookie,
     serializeClearPreviewCookie,
     SHARE_PREVIEW_QUERY_PARAM,
@@ -175,17 +176,19 @@ describe('serializePreviewCookie', () => {
         )
     })
 
-    test('should include Max-Age derived from JWT exp claim', () => {
+    test('should store exp timestamp as cookie value and include Max-Age', () => {
         const futureExp = Math.floor(Date.now() / 1000) + 3600
         const payload = Buffer.from(JSON.stringify({exp: futureExp})).toString('base64url')
         const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.MOCK`
         const cookie = serializePreviewCookie(token)
         expect(cookie).toMatch(
-            new RegExp(`${SHARE_PREVIEW_COOKIE_NAME}=1; Path=/; SameSite=Lax; Secure; Max-Age=\\d+`)
+            new RegExp(
+                `${SHARE_PREVIEW_COOKIE_NAME}=${futureExp}; Path=/; SameSite=Lax; Secure; Max-Age=\\d+`
+            )
         )
     })
 
-    test('should not include Max-Age when JWT has no exp claim', () => {
+    test('should fall back to value "1" when JWT has no exp claim', () => {
         const payload = Buffer.from(JSON.stringify({sub: 'test'})).toString('base64url')
         const token = `eyJhbGciOiJIUzI1NiJ9.${payload}.MOCK`
         expect(serializePreviewCookie(token)).toBe(
@@ -206,5 +209,26 @@ describe('serializeClearPreviewCookie', () => {
         expect(serializeClearPreviewCookie()).toBe(
             `${SHARE_PREVIEW_COOKIE_NAME}=; Path=/; SameSite=Lax; Secure; Max-Age=0`
         )
+    })
+})
+
+describe('getPreviewExpiry', () => {
+    test('should return the exp timestamp from the cookie value', () => {
+        const exp = Math.floor(Date.now() / 1000) + 86400
+        expect(getPreviewExpiry(`${SHARE_PREVIEW_COOKIE_NAME}=${exp}`)).toBe(exp)
+    })
+
+    test('should return undefined when cookie is not present', () => {
+        expect(getPreviewExpiry(undefined)).toBeUndefined()
+        expect(getPreviewExpiry('')).toBeUndefined()
+        expect(getPreviewExpiry('other=abc')).toBeUndefined()
+    })
+
+    test('should return undefined for non-numeric cookie value', () => {
+        expect(getPreviewExpiry(`${SHARE_PREVIEW_COOKIE_NAME}=abc`)).toBeUndefined()
+    })
+
+    test('should return undefined for empty cookie value', () => {
+        expect(getPreviewExpiry(`${SHARE_PREVIEW_COOKIE_NAME}=`)).toBeUndefined()
     })
 })
