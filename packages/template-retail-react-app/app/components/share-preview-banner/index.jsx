@@ -50,8 +50,7 @@ const SharePreviewBanner = () => {
 
     if (hasExited) return null
 
-    const expiry =
-        typeof document !== 'undefined' ? getPreviewExpiry(document.cookie) : undefined
+    const expiry = typeof document !== 'undefined' ? getPreviewExpiry(document.cookie) : undefined
     const expiryText = expiry ? formatTimeRemaining(expiry) : undefined
 
     return (

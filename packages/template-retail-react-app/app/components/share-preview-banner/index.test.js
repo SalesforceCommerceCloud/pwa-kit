@@ -5,7 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
-import {formatTimeRemaining} from './index'
+import {formatTimeRemaining} from '@salesforce/retail-react-app/app/components/share-preview-banner/index'
 
 const NOW_SECONDS = 1700000000
 
@@ -44,9 +44,7 @@ describe('formatTimeRemaining', () => {
     })
 
     test('returns "23 hours, 45 minutes"', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 23 * 3600 + 45 * 60)).toBe(
-            '23 hours, 45 minutes'
-        )
+        expect(formatTimeRemaining(NOW_SECONDS + 23 * 3600 + 45 * 60)).toBe('23 hours, 45 minutes')
     })
 
     test('returns minutes only', () => {
