@@ -19,36 +19,42 @@ describe('formatTimeRemaining', () => {
         jest.useRealTimers()
     })
 
-    test('returns days for >= 2 days', () => {
+    test('returns days and hours', () => {
+        expect(formatTimeRemaining(NOW_SECONDS + 5 * 86400 + 3 * 3600)).toBe('5 days, 3 hours')
+    })
+
+    test('returns days only when hours are 0', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 5 * 86400)).toBe('5 days')
     })
 
-    test('returns "1 day" for >= 1 day and < 2 days', () => {
+    test('returns "1 day" singular', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 86400)).toBe('1 day')
-        expect(formatTimeRemaining(NOW_SECONDS + 86400 + 3600)).toBe('1 day')
     })
 
-    test('returns hours for >= 2 hours', () => {
+    test('returns "1 day, 1 hour" singular', () => {
+        expect(formatTimeRemaining(NOW_SECONDS + 86400 + 3600)).toBe('1 day, 1 hour')
+    })
+
+    test('returns hours and minutes', () => {
+        expect(formatTimeRemaining(NOW_SECONDS + 3600 + 1800)).toBe('1 hour, 30 minutes')
+    })
+
+    test('returns hours only when minutes are 0', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 7200)).toBe('2 hours')
-        expect(formatTimeRemaining(NOW_SECONDS + 10 * 3600)).toBe('10 hours')
     })
 
-    test('returns "1 hour" for >= 1 hour and < 2 hours', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 3600)).toBe('1 hour')
-        expect(formatTimeRemaining(NOW_SECONDS + 3600 + 1800)).toBe('1 hour')
+    test('returns "23 hours, 45 minutes"', () => {
+        expect(formatTimeRemaining(NOW_SECONDS + 23 * 3600 + 45 * 60)).toBe(
+            '23 hours, 45 minutes'
+        )
     })
 
-    test('returns minutes for >= 2 minutes', () => {
+    test('returns minutes only', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 300)).toBe('5 minutes')
-        expect(formatTimeRemaining(NOW_SECONDS + 120)).toBe('2 minutes')
-    })
-
-    test('returns "1 minute" for >= 1 minute and < 2 minutes', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 60)).toBe('1 minute')
-        expect(formatTimeRemaining(NOW_SECONDS + 90)).toBe('1 minute')
     })
 
-    test('returns "less than a minute" for < 1 minute', () => {
+    test('returns "less than a minute" for < 60 seconds', () => {
         expect(formatTimeRemaining(NOW_SECONDS + 30)).toBe('less than a minute')
         expect(formatTimeRemaining(NOW_SECONDS + 1)).toBe('less than a minute')
     })

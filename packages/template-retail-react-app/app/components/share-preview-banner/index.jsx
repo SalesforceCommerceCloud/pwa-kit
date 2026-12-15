@@ -18,15 +18,29 @@ import {
 import useExitSharePreview from '@salesforce/retail-react-app/app/hooks/use-exit-share-preview'
 import {getPreviewExpiry} from '@salesforce/pwa-kit-runtime/ssr/server/share-preview'
 
+function pluralize(value, unit) {
+    return value === 1 ? `1 ${unit}` : `${value} ${unit}s`
+}
+
 export function formatTimeRemaining(expiry) {
     const seconds = Math.max(0, expiry - Math.floor(Date.now() / 1000))
-    const minutes = Math.floor(seconds / 60)
-    const hours = Math.floor(minutes / 60)
-    const days = Math.floor(hours / 24)
+    const totalMinutes = Math.floor(seconds / 60)
+    const totalHours = Math.floor(totalMinutes / 60)
+    const days = Math.floor(totalHours / 24)
+    const remainingHours = totalHours % 24
+    const remainingMinutes = totalMinutes % 60
 
-    if (days >= 1) return days === 1 ? '1 day' : `${days} days`
-    if (hours >= 1) return hours === 1 ? '1 hour' : `${hours} hours`
-    if (minutes >= 1) return minutes === 1 ? '1 minute' : `${minutes} minutes`
+    if (days >= 1) {
+        const parts = [pluralize(days, 'day')]
+        if (remainingHours > 0) parts.push(pluralize(remainingHours, 'hour'))
+        return parts.join(', ')
+    }
+    if (totalHours >= 1) {
+        const parts = [pluralize(totalHours, 'hour')]
+        if (remainingMinutes > 0) parts.push(pluralize(remainingMinutes, 'minute'))
+        return parts.join(', ')
+    }
+    if (totalMinutes >= 1) return pluralize(totalMinutes, 'minute')
     return 'less than a minute'
 }
 
