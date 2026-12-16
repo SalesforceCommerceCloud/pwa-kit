@@ -6227,70 +6227,6 @@
       "value": "]"
     }
   ],
-  "home.description.features": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ǿŭŭŧ-ǿǿƒ-ŧħḗḗ-ƀǿǿẋ ƒḗḗȧȧŧŭŭřḗḗş şǿǿ ŧħȧȧŧ ẏǿǿŭŭ ƒǿǿƈŭŭş ǿǿƞŀẏ ǿǿƞ ȧȧḓḓīƞɠ ḗḗƞħȧȧƞƈḗḗḿḗḗƞŧş."
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.description.here_to_help": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ƈǿǿƞŧȧȧƈŧ ǿǿŭŭř şŭŭƥƥǿǿřŧ şŧȧȧƒƒ."
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.description.here_to_help_line_2": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ŧħḗḗẏ ẇīŀŀ ɠḗḗŧ ẏǿǿŭŭ ŧǿǿ ŧħḗḗ řīɠħŧ ƥŀȧȧƈḗḗ."
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.description.shop_products": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ŧħīş şḗḗƈŧīǿǿƞ ƈǿǿƞŧȧȧīƞş ƈǿǿƞŧḗḗƞŧ ƒřǿǿḿ ŧħḗḗ ƈȧȧŧȧȧŀǿǿɠ. "
-    },
-    {
-      "type": 1,
-      "value": "docLink"
-    },
-    {
-      "type": 0,
-      "value": " ǿǿƞ ħǿǿẇ ŧǿǿ řḗḗƥŀȧȧƈḗḗ īŧ."
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
   "home.features.description.cart_checkout": [
     {
       "type": 0,
@@ -6459,48 +6395,6 @@
       "value": "]"
     }
   ],
-  "home.heading.features": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ƒḗḗȧȧŧŭŭřḗḗş"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.heading.here_to_help": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ẇḗḗ'řḗḗ ħḗḗřḗḗ ŧǿǿ ħḗḗŀƥ"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.heading.shop_products": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Şħǿǿƥ Ƥřǿǿḓŭŭƈŧş"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
   "home.hero_features.link.design_kit": [
     {
       "type": 0,
@@ -6543,48 +6437,6 @@
       "value": "]"
     }
   ],
-  "home.link.contact_us": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ƈǿǿƞŧȧȧƈŧ Ŭş"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.link.get_started": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ɠḗḗŧ şŧȧȧřŧḗḗḓ"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.link.read_docs": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Řḗḗȧȧḓ ḓǿǿƈş"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
   "home.title.home": [
     {
       "type": 0,
@@ -6593,20 +6445,6 @@
     {
       "type": 0,
       "value": "Ħǿǿḿḗḗ"
-    },
-    {
-      "type": 0,
-      "value": "]"
-    }
-  ],
-  "home.title.react_starter_store": [
-    {
-      "type": 0,
-      "value": "["
-    },
-    {
-      "type": 0,
-      "value": "Ŧħḗḗ Řḗḗȧȧƈŧ ƤẆȦ Şŧȧȧřŧḗḗř Şŧǿǿřḗḗ ƒǿǿř Řḗḗŧȧȧīŀ"
     },
     {
       "type": 0,
@@ -10747,28 +10585,28 @@
       "value": "]"
     }
   ],
-  "share_preview_banner.exit_button": [
+  "share_preview_banner.reset_button": [
     {
       "type": 0,
       "value": "["
     },
     {
       "type": 0,
-      "value": "Ḗẋīŧ ƥřḗḗṽīḗḗẇ"
+      "value": "Řḗḗşḗḗŧ ƈǿǿƞŧḗḗẋŧ"
     },
     {
       "type": 0,
       "value": "]"
     }
   ],
-  "share_preview_banner.exiting": [
+  "share_preview_banner.resetting": [
     {
       "type": 0,
       "value": "["
     },
     {
       "type": 0,
-      "value": "Ḗẋīŧīƞɠ..."
+      "value": "Řḗḗşḗḗŧŧīƞɠ..."
     },
     {
       "type": 0,
@@ -10783,6 +10621,28 @@
     {
       "type": 0,
       "value": "Ẏǿǿŭŭ ȧȧřḗḗ ṽīḗḗẇīƞɠ ȧȧ ƈŭŭşŧǿǿḿ ƥřḗḗṽīḗḗẇ."
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
+  "share_preview_banner.title_with_expiry": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Ẏǿǿŭŭ ȧȧřḗḗ ṽīḗḗẇīƞɠ ȧȧ ƈŭŭşŧǿǿḿ ƥřḗḗṽīḗḗẇ ẇħīƈħ ḗḗẋƥīřḗḗş īƞ "
+    },
+    {
+      "type": 1,
+      "value": "timeRemaining"
+    },
+    {
+      "type": 0,
+      "value": "."
     },
     {
       "type": 0,
