@@ -3019,6 +3019,38 @@
       "value": "My Account"
     }
   ],
+  "home.description.features": [
+    {
+      "type": 0,
+      "value": "Out-of-the-box features so that you focus only on adding enhancements."
+    }
+  ],
+  "home.description.here_to_help": [
+    {
+      "type": 0,
+      "value": "Contact our support staff."
+    }
+  ],
+  "home.description.here_to_help_line_2": [
+    {
+      "type": 0,
+      "value": "They will get you to the right place."
+    }
+  ],
+  "home.description.shop_products": [
+    {
+      "type": 0,
+      "value": "This section contains content from the catalog. "
+    },
+    {
+      "type": 1,
+      "value": "docLink"
+    },
+    {
+      "type": 0,
+      "value": " on how to replace it."
+    }
+  ],
   "home.features.description.cart_checkout": [
     {
       "type": 0,
@@ -3091,6 +3123,24 @@
       "value": "Wishlist"
     }
   ],
+  "home.heading.features": [
+    {
+      "type": 0,
+      "value": "Features"
+    }
+  ],
+  "home.heading.here_to_help": [
+    {
+      "type": 0,
+      "value": "We're here to help"
+    }
+  ],
+  "home.heading.shop_products": [
+    {
+      "type": 0,
+      "value": "Shop Products"
+    }
+  ],
   "home.hero_features.link.design_kit": [
     {
       "type": 0,
@@ -3109,10 +3159,34 @@
       "value": "Deploy on Managed Runtime"
     }
   ],
+  "home.link.contact_us": [
+    {
+      "type": 0,
+      "value": "Contact Us"
+    }
+  ],
+  "home.link.get_started": [
+    {
+      "type": 0,
+      "value": "Get started"
+    }
+  ],
+  "home.link.read_docs": [
+    {
+      "type": 0,
+      "value": "Read docs"
+    }
+  ],
   "home.title.home": [
     {
       "type": 0,
       "value": "Home"
+    }
+  ],
+  "home.title.react_starter_store": [
+    {
+      "type": 0,
+      "value": "The React PWA Starter Store for Retail"
     }
   ],
   "icons.assistive_msg.lock": [
