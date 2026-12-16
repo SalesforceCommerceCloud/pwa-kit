@@ -21,7 +21,9 @@ function getJwtExpiry(token) {
     try {
         const payload = token.split('.')[1]
         if (!payload) return undefined
-        const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString())
+        const padded = payload.replace(/-/g, '+').replace(/_/g, '/').padEnd(payload.length + ((4 - (payload.length % 4)) % 4), '=')
+        const json = typeof atob === 'function' ? atob(padded) : Buffer.from(payload, 'base64url').toString()
+        const decoded = JSON.parse(json)
         return typeof decoded.exp === 'number' ? decoded.exp : undefined
     } catch {
         return undefined
