@@ -1,3 +1,6 @@
+## v6.0.0-nightly-20261217080228 (Dec 17, 2026)
+## v6.0.0-dev (Dec 17, 2026)
+## v3.22.0-nightly-20261217080228 (Dec 17, 2026)
 ## v6.0.0-dev
 - [Feature] Add `useApplyPreviewContext` hook for share-preview links. Calls `ShopperExperience.applyPreviewContext` client-side with existing SLAS auth, then invalidates page data queries so Page Designer content refetches with the preview context applied.
 - Add Node 26 support.
