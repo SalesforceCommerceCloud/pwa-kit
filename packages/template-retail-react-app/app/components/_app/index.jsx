@@ -72,6 +72,7 @@ import {
     PreviewContextProvider
 } from '@salesforce/retail-react-app/app/hooks/use-apply-preview-context'
 import {useAttribution} from '@salesforce/retail-react-app/app/hooks/use-attribution'
+import SharePreviewBanner from '@salesforce/retail-react-app/app/components/share-preview-banner'
 
 // HOCs
 import {withCommerceSdkReact} from '@salesforce/retail-react-app/app/components/with-commerce-sdk-react/with-commerce-sdk-react'
@@ -451,6 +452,9 @@ const StorefrontApp = (props) => {
                             {pagePushActive && <Global styles={pagePushPanelStyles} />}
                             <Box id="app" display="flex" flexDirection="column" flex={1}>
                                 <SkipNavLink zIndex="skipLink">Skip to Content</SkipNavLink>
+                                {sharePreviewEnabled && previewState.isPreviewActive && (
+                                    <SharePreviewBanner />
+                                )}
                                 {storeLocatorEnabled && (
                                     <StoreLocatorModal
                                         isOpen={isStoreLocatorOpen}

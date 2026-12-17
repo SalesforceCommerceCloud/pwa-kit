@@ -10733,6 +10733,84 @@
       "value": "]"
     }
   ],
+  "share_preview_banner.description": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Ḗẋīŧīƞɠ řḗḗşḗḗŧş ẏǿǿŭŭř ƥřḗḗṽīḗḗẇ şḗḗŧŧīƞɠş."
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
+  "share_preview_banner.reset_button": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Řḗḗşḗḗŧ ƈǿǿƞŧḗḗẋŧ"
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
+  "share_preview_banner.resetting": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Řḗḗşḗḗŧŧīƞɠ..."
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
+  "share_preview_banner.title": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Ẏǿǿŭŭ ȧȧřḗḗ ṽīḗḗẇīƞɠ ȧȧ ƈŭŭşŧǿǿḿ ƥřḗḗṽīḗḗẇ."
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
+  "share_preview_banner.title_with_expiry": [
+    {
+      "type": 0,
+      "value": "["
+    },
+    {
+      "type": 0,
+      "value": "Ẏǿǿŭŭ ȧȧřḗḗ ṽīḗḗẇīƞɠ ȧȧ ƈŭŭşŧǿǿḿ ƥřḗḗṽīḗḗẇ ẇħīƈħ ḗḗẋƥīřḗḗş īƞ "
+    },
+    {
+      "type": 1,
+      "value": "timeRemaining"
+    },
+    {
+      "type": 0,
+      "value": "."
+    },
+    {
+      "type": 0,
+      "value": "]"
+    }
+  ],
   "shipping_address.action.ship_to_multiple_addresses": [
     {
       "type": 0,

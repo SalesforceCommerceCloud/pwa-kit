@@ -5141,6 +5141,44 @@
       "value": "In Stock"
     }
   ],
+  "share_preview_banner.description": [
+    {
+      "type": 0,
+      "value": "Exiting resets your preview settings."
+    }
+  ],
+  "share_preview_banner.reset_button": [
+    {
+      "type": 0,
+      "value": "Reset context"
+    }
+  ],
+  "share_preview_banner.resetting": [
+    {
+      "type": 0,
+      "value": "Resetting..."
+    }
+  ],
+  "share_preview_banner.title": [
+    {
+      "type": 0,
+      "value": "You are viewing a custom preview."
+    }
+  ],
+  "share_preview_banner.title_with_expiry": [
+    {
+      "type": 0,
+      "value": "You are viewing a custom preview which expires in "
+    },
+    {
+      "type": 1,
+      "value": "timeRemaining"
+    },
+    {
+      "type": 0,
+      "value": "."
+    }
+  ],
   "shipping_address.action.ship_to_multiple_addresses": [
     {
       "type": 0,
