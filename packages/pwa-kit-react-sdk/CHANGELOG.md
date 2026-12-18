@@ -1,3 +1,4 @@
+## v3.9.3 (Dec 18, 2026)
 ## v3.9.2 (Mar 07, 2025)
 - Update PWA-Kit SDKs to v3.9.2 [#2304](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2304)
 

@@ -1,3 +1,4 @@
+## v3.9.3 (Dec 18, 2026)
 ## v3.9.2 (Mar 08, 2025)
 - Disable CloudWatch metrics sender retries [#2304](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2304) 
 
