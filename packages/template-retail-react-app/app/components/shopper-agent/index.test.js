@@ -2675,6 +2675,38 @@ describe('ShopperAgent Component', () => {
                     await waitFor(() => expect(mockCallTokenBridge).toHaveBeenCalledTimes(2))
                     expect(mockEndConversation).not.toHaveBeenCalled()
                 })
+
+                test('does not link the signed-out conversation when logout lands during the widget call', async () => {
+                    setRegistered()
+                    seedAuthLinkStorage({jwt: 'registered.jwt'})
+                    let rejectWidgetCall
+                    window.CimulateMessaging.getAuthLinkKey = jest.fn(
+                        () =>
+                            new Promise((resolve, reject) => {
+                                rejectWidgetCall = reject
+                            })
+                    )
+                    const {rerender} = renderCommerceClientWithBasket()
+                    await waitFor(() =>
+                        expect(window.CimulateMessaging.getAuthLinkKey).toHaveBeenCalledTimes(1)
+                    )
+
+                    setGuest()
+                    rerenderShopperAgent(rerender)
+                    await waitFor(() => expect(mockEndConversation).toHaveBeenCalledTimes(1))
+
+                    // The widget rejects (chat not connected) after logout; the run is
+                    // stale, so it must not call SCRT2 with the ended conversation's JWT
+                    // or link that conversation to the guest.
+                    await act(async () => {
+                        rejectWidgetCall(new Error('Client is not connected. Call connect() first.'))
+                    })
+                    await act(async () => {})
+
+                    expect(mockCallAuthLink).not.toHaveBeenCalled()
+                    expect(mockCallTokenBridge).not.toHaveBeenCalled()
+                    expect(mockShowToast).not.toHaveBeenCalled()
+                })
             })
 
             test('stays mounted through a basket reload so the widget is injected once', async () => {
@@ -2991,6 +3023,35 @@ describe('ShopperAgent Component', () => {
                 })
             })
 
+            // The widget's own errors when its messaging client is not connected:
+            // before it mounts, and once mounted while the chat is still closed.
+            test.each([
+                'Cimulate messaging widget is not ready. Call this after injectMessagingWidget() has run and the widget has mounted.',
+                'Client is not connected. Call connect() first.'
+            ])(
+                'calls SCRT2 directly when a resumed widget is not connected yet (%s)',
+                async (message) => {
+                    seedAuthLinkStorage()
+                    const getAuthLinkKey = jest.fn().mockRejectedValue(new Error(message))
+                    window.CimulateMessaging = {injectMessagingWidget: jest.fn(), getAuthLinkKey}
+
+                    renderCommerceClient()
+
+                    await waitFor(() =>
+                        expect(mockCallTokenBridge).toHaveBeenCalledWith({
+                            authLinkKey: 'commerce-auth-link-key',
+                            slasAccessToken: 'test-slas-access-token',
+                            siteId: 'RefArchGlobal'
+                        })
+                    )
+                    expect(mockCallAuthLink).toHaveBeenCalledWith({
+                        commerceClientJWT: 'commerce.jwt',
+                        scrt2Url: 'https://test.salesforce-scrt.com'
+                    })
+                    expect(mockShowToast).not.toHaveBeenCalled()
+                }
+            )
+
             test('falls back to the direct SCRT2 call when getAuthLinkKey is not a function', async () => {
                 seedAuthLinkStorage()
                 window.CimulateMessaging = {
@@ -3013,23 +3074,25 @@ describe('ShopperAgent Component', () => {
                 )
             })
 
-            test('does not fall back or bridge when the widget getAuthLinkKey rejects', async () => {
+            test('shows one error and does not bridge when the widget and SCRT2 both reject', async () => {
                 const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
                 seedAuthLinkStorage()
-                const rejection = new Error('not ready')
-                const getAuthLinkKey = jest.fn().mockRejectedValue(rejection)
+                const getAuthLinkKey = jest.fn().mockRejectedValue(new Error('widget failed'))
                 window.CimulateMessaging = {injectMessagingWidget: jest.fn(), getAuthLinkKey}
+                const scrtRejection = new Error('SCRT2 failed')
+                mockCallAuthLink.mockRejectedValue(scrtRejection)
 
                 renderCommerceClient()
 
                 await waitFor(() =>
                     expect(errorSpy).toHaveBeenCalledWith(
                         '[Commerce Client] performAuthLink(resumed-conversation) threw',
-                        rejection
+                        scrtRejection
                     )
                 )
-                expect(mockCallAuthLink).not.toHaveBeenCalled()
+                expect(mockCallAuthLink).toHaveBeenCalledTimes(1)
                 expect(mockCallTokenBridge).not.toHaveBeenCalled()
+                expect(mockShowToast).toHaveBeenCalledTimes(1)
                 errorSpy.mockRestore()
             })
 

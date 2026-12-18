@@ -997,12 +997,20 @@ const CommerceClientAgentWindow = ({
                     : await getTokenWhenReadyRef.current()
                 if (generation !== authLinkGenerationRef.current) return
 
-                // Step 1: auth link key from SCRT. Use the widget's getAuthLinkKey()
-                // when present; older bundles lack it, so fall back to calling SCRT2
-                // directly. No fallback on rejection: both hit the same endpoint.
+                // Step 1: auth link key from SCRT2. Prefer the widget's getAuthLinkKey();
+                // call SCRT2 directly with the stored JWT when the bundle lacks it or when
+                // it rejects. It rejects without calling SCRT2 until the chat is opened
+                // (a page load that resumes a conversation, or a sign-in, while the chat is
+                // closed). The catch is deliberately broad: a genuine SCRT2 error just fails
+                // again on the direct call and shows the one error toast.
                 let authLinkResponse
                 if (typeof window.CimulateMessaging?.getAuthLinkKey === 'function') {
-                    authLinkResponse = await window.CimulateMessaging.getAuthLinkKey()
+                    try {
+                        authLinkResponse = await window.CimulateMessaging.getAuthLinkKey()
+                    } catch {
+                        if (generation !== authLinkGenerationRef.current) return
+                        authLinkResponse = await callAuthLink({commerceClientJWT, scrt2Url})
+                    }
                 } else {
                     authLinkResponse = await callAuthLink({commerceClientJWT, scrt2Url})
                 }
