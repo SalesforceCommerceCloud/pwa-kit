@@ -1,3 +1,6 @@
+## v8.3.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.15.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v8.3.0 (Dec 17, 2025)
 - [Bugfix] Fix Forgot Password link not working from Account Profile password update form [#3493](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3493)
 - Introduce Address Autocompletion feature in the checkout flow, powered by Google Maps Platform [#3071](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3071)

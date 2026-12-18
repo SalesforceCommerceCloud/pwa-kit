@@ -1,3 +1,4 @@
+## v3.15.1 (Dec 18, 2026)
 ## v3.15.0 (Dec 17, 2025)
 - Fix multiple set-cookie headers [#3508](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3508)
 
