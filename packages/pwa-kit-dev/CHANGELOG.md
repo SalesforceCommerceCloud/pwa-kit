@@ -1,3 +1,5 @@
+- Pin webpack to 5.113.0 to avoid a production minifier regression in webpack 5.114.0 that corrupts server-rendered HTML and bootstrap JSON (pages render `[object Object]`). [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.21.0 (Oct 08, 2026)
 - `pwa-kit-dev push` now detects Managed Runtime read-only (maintenance) mode via the `X-MRT-Read-Only` response header and fails with an actionable message pointing to the MRT status page, instead of a generic HTTP error.
 ## v3.20.0 (Aug 12, 2026)
