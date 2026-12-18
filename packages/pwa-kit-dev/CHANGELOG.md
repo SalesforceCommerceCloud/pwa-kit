@@ -1,3 +1,5 @@
+- Pin webpack to 5.113.0 to avoid a production minifier regression in webpack 5.114.0 that corrupts server-rendered HTML and bootstrap JSON (pages render `[object Object]`). [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.17.1 (Mar 20, 2026)
 - Add base path prefix to support multiple MRT environments under 1 domain [#3614](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3614)
 
