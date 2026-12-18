@@ -109,13 +109,17 @@ const getListingProduct = (hit, currency) => {
     return product
 }
 
-/** Normalize resolved SCAPI selections and the hits rendered by ProductList. */
+/**
+ * Normalize resolved SCAPI selections and the hits rendered by ProductList.
+ * A search sends `srp` context, which the widget requires to have a query; a
+ * category page without one sends `plp` context.
+ */
 export const buildCommerceClientSrpContext = (query, result, {category, currency} = {}) => {
     const phrase = typeof query === 'string' ? query.trim() : ''
     const categoryId = typeof category?.id === 'string' ? category.id.trim() : ''
     const categoryName = typeof category?.name === 'string' ? category.name.trim() : ''
     if ((!phrase && !(categoryId && categoryName)) || !result) return null
-    const context = {type: 'srp'}
+    const context = {type: phrase ? 'srp' : 'plp'}
     if (phrase) context.query = phrase
     if (categoryId && categoryName) context.category = {id: categoryId, name: categoryName}
     if (typeof result.selectedSortingOption === 'string' && result.selectedSortingOption.trim()) {

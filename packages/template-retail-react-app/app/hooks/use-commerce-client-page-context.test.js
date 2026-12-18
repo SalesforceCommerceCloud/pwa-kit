@@ -379,11 +379,16 @@ describe('SRP context normalization', () => {
             {category: {id: 'shoes', name: 'Shoes'}}
         )
         expect(result).toEqual({
-            type: 'srp',
+            type: 'plp',
             category: {id: 'shoes', name: 'Shoes'},
             productsPartial: true,
             products: hits.slice(0, 50).map(({productId}) => ({id: productId}))
         })
+    })
+    test('a search within a category stays a search', () => {
+        expect(
+            buildCommerceClientSrpContext('boots', {}, {category: {id: 'shoes', name: 'Shoes'}})
+        ).toEqual({type: 'srp', query: 'boots', category: {id: 'shoes', name: 'Shoes'}})
     })
     test('uses raw SCAPI IDs and values, excluding category and inventory controls', () => {
         expect(
@@ -505,14 +510,17 @@ describe('SRP shared context lifecycle', () => {
         const browse = {query: null, requestedCategoryId: 'coats'}
         const view = render(tree(browse))
         expect(getCommerceClientPageContext(client)).toBeNull()
+        const clearsBefore = api.clear.mock.calls.length
         view.rerender(tree({...browse, category: {id: 'coats', name: 'Coats'}, result: {hits: []}}))
         expect(api.set).toHaveBeenLastCalledWith({
-            type: 'srp',
+            type: 'plp',
             category: {id: 'coats', name: 'Coats'},
             products: []
         })
+        // A bundle that accepts plp keeps the context.
+        expect(api.clear).toHaveBeenCalledTimes(clearsBefore)
     })
-    describe('when the widget rejects queryless category context', () => {
+    describe('when the widget rejects a page context', () => {
         const browse = {
             query: null,
             requestedCategoryId: 'coats',
@@ -522,10 +530,10 @@ describe('SRP shared context lifecycle', () => {
         let consoleError
         beforeEach(() => {
             consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
-            // Released bundles validate in set() and throw without a query.
+            // Bundles before 1.68.0 validate in set() and don't know the plp type.
             api.set.mockImplementation((context) => {
-                if (context.type === 'srp' && !context.query) {
-                    throw new Error('Search results page context must include a query')
+                if (context.type === 'plp') {
+                    throw new Error('Unsupported page context type: plp')
                 }
             })
         })
@@ -539,7 +547,7 @@ describe('SRP shared context lifecycle', () => {
             expect(api.set).toHaveBeenCalledTimes(2)
             expect(api.clear).toHaveBeenCalledTimes(1)
             expect(consoleError).toHaveBeenCalledWith(
-                'Commerce Client rejected the page context',
+                'Commerce Client rejected plp page context (category context needs cc_cdnVersion >= 1.68.0)',
                 expect.any(Error)
             )
 
@@ -567,6 +575,19 @@ describe('SRP shared context lifecycle', () => {
             // A later search still reaches the widget.
             view.rerender(tree({query: 'boots'}))
             expect(api.set).toHaveBeenLastCalledWith({type: 'srp', query: 'boots'})
+        })
+
+        test('a rejected search context is logged and cleared too', () => {
+            const view = render(tree())
+            api.set.mockImplementation(() => {
+                throw new Error('Search results page context must include a query')
+            })
+            expect(() => view.rerender(tree({query: 'boots'}))).not.toThrow()
+            expect(api.clear).toHaveBeenCalledTimes(1)
+            expect(consoleError).toHaveBeenCalledWith(
+                'Commerce Client rejected srp page context',
+                expect.any(Error)
+            )
         })
     })
     test('late widget receives the latest resolved search', () => {

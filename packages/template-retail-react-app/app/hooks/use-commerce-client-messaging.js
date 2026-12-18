@@ -19,16 +19,21 @@ import {
 
 const onClient = typeof window !== 'undefined'
 
-// pageContext.set() validates its argument and throws on a context it rejects:
-// widget bundles 1.55.1 to 1.72.3 reject a category page's results context
-// because it has no search query. It runs inside a synchronous query-cache
-// listener, so catch it to keep the page rendering, and clear the widget's
-// context so the agent doesn't answer about the previous page.
+// pageContext.set() validates its argument and throws on a context it rejects;
+// for example, bundles older than 1.68.0 don't know the category page's `plp`
+// type. The bundle is whichever version the site configures, so a rejection
+// mustn't break the storefront. While syncing on navigation, set() runs inside
+// a synchronous query-cache listener, where a throw reaches the app-level error
+// boundary; while seeding at injection, a throw stops the widget from mounting.
+// So log the rejection, and clear the widget's context so the agent doesn't
+// answer about the previous page.
 const setWidgetPageContext = (pageContext, context) => {
     try {
         pageContext.set(context)
     } catch (error) {
-        console.error('Commerce Client rejected the page context', error)
+        const hint =
+            context.type === 'plp' ? ' (category context needs cc_cdnVersion >= 1.68.0)' : ''
+        console.error(`Commerce Client rejected ${context.type} page context${hint}`, error)
         pageContext.clear()
     }
 }
