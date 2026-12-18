@@ -1,3 +1,6 @@
+## v3.12.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.12.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.12.0 (Sep 04, 2025)
 - This feature introduces an AI-powered shopping assistant that integrates Salesforce Embedded Messaging Service with PWA Kit applications. The shopper agent provides real-time chat support, search assistance, and personalized shopping guidance directly within the e-commerce experience. [#2658](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2658)
 - Add BOPIS and MULTISHIP configuration defaults [#3142](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3142)

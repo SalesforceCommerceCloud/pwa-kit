@@ -1,3 +1,4 @@
+## v3.12.1 (Dec 18, 2026)
 ## v3.12.0 (Sep 04, 2025)
 - Add support for environment level base paths on /mobify routes [#2892](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2892)
 
