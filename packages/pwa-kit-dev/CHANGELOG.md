@@ -1,3 +1,5 @@
+- Pin webpack to 5.113.0 to avoid a production minifier regression in webpack 5.114.0 that corrupts server-rendered HTML and bootstrap JSON (pages render `[object Object]`). [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.11.0 (Jul 22, 2025)
 
 ## v3.10.0 (May 22, 2025)
