@@ -1,3 +1,6 @@
+## v3.10.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.10.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.10.0 (May 22, 2025)
 - Add Data Cloud API configuration to `default.js`. [#2318] (https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2229)
 - Fix dependencies vulnerabilities [#2338](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/2338)
