@@ -1,3 +1,6 @@
+## v3.22.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.22.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.22.0 (Nov 10, 2026)
 - [Breaking change] Generated `config/default.js` now sets `mode: 'callback'` for both `passwordless` and `resetPassword` (previously `'email'`), adds `callbackURI` values and a `registrationVerification.callbackURI`, and adds an empty `notifyClientId`. This mirrors `retail-react-app` and routes these emails through the `pwakit-notify` cartridge. Projects generated with this version must deploy the `app_pwakit_base` cartridge and set `notifyClientId`, or override `resetPassword.mode` back to `'email'`, otherwise password resets will not work. [#4012](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4012)
 - [Breaking change] The generated `ssr.js` no longer includes the Marketing Cloud `emailLink` function or reads the `MARKETING_CLOUD_*` environment variables. Passwordless login, password reset and registration emails are sent through the `pwakit-notify` endpoint of the `app_pwakit_base` cartridge, which requires `notifyClientId` and `PWA_KIT_NOTIFY_SLAS_CLIENT_SECRET`. [#4012](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4012)

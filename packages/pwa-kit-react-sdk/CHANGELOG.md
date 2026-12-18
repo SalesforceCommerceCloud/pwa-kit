@@ -1,3 +1,4 @@
+## v3.22.1 (Dec 18, 2026)
 ## v3.22.0 (Nov 10, 2026)
 -   [Feature] Enable OpenTelemetry and distributed tracing when either `OTEL_TRACING_ENABLED=true` or MRT's `MRT_DISTRIBUTED_TRACING_ENABLED=true` is set. [#4073](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4073)
 ## v3.21.0 (Oct 08, 2026)
