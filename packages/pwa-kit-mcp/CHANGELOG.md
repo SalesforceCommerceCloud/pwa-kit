@@ -1,4 +1,4 @@
-## Unreleased
+## 0.5.2-dev
 - Fixed command injection in local custom API discovery by removing shell-based file searches.
 
 ## 0.5.1
