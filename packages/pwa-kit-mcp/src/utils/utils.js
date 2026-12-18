@@ -10,7 +10,6 @@ import path from 'path'
 import os from 'os'
 import {spawn} from 'cross-spawn'
 import {z} from 'zod'
-import {execSync} from 'child_process'
 
 // CONSTANTS
 const CREATE_APP_VERSION = 'latest'
@@ -486,65 +485,18 @@ function checkCommerceSDKInNodeModules(nodeModulesPath) {
 }
 
 /**
- * Recursively searches for a file in a directory using native OS commands for better performance
- * Falls back to JS implementation if OS commands fail
+ * Recursively searches for a file without invoking a shell.
  * @param {string} dir - Directory to search in
  * @param {string} filename - Filename to search for
  * @param {number} maxDepth - Maximum depth to search (default: 10)
  * @returns {string|null} Full path to the file if found, null otherwise
  */
 function findFileRecursively(dir, filename, maxDepth = 10) {
-    try {
-        // Try using native OS commands for better performance
-        const isWindows = process.platform === 'win32'
-
-        let result
-        if (isWindows) {
-            // Windows: Use Get-ChildItem (PowerShell) or dir with recursion
-            try {
-                // PowerShell command for recursive search
-                const psCommand = `Get-ChildItem -Path "${dir}" -Filter "${filename}" -Recurse -Depth ${maxDepth} -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName`
-                result = execSync(`powershell -Command "${psCommand}"`, {
-                    encoding: 'utf8',
-                    stdio: ['pipe', 'pipe', 'pipe'],
-                    timeout: 5000
-                }).trim()
-            } catch (psError) {
-                logMCPMessage(`PowerShell search failed: ${psError.message}`)
-                return findFileRecursivelyFallback(dir, filename, maxDepth, 0)
-            }
-        } else {
-            // Unix/Linux/Mac: Use find command
-            const excludeDirs = [
-                'node_modules',
-                '.git',
-                '.next',
-                'dist',
-                'build',
-                'coverage',
-                '.cache',
-                'tmp',
-                'temp'
-            ]
-            const pruneConditions = excludeDirs.map((d) => `-path "*/${d}/*" -prune`).join(' -o ')
-            const findCommand = `find "${dir}" -maxdepth ${maxDepth} \\( ${pruneConditions} \\) -o -type f -name "${filename}" -print -quit`
-
-            result = execSync(findCommand, {
-                encoding: 'utf8',
-                stdio: ['pipe', 'pipe', 'pipe'],
-                timeout: 5000
-            }).trim()
-        }
-
-        return result || null
-    } catch (error) {
-        logMCPMessage(`Native OS search failed, using fallback: ${error.message}`)
-        return findFileRecursivelyFallback(dir, filename, maxDepth, 0)
-    }
+    return findFileRecursivelyFallback(dir, filename, maxDepth, 0)
 }
 
 /**
- * Fallback JavaScript implementation for file search
+ * Search a directory and its children for a file.
  * @param {string} dir - Directory to search in
  * @param {string} filename - Filename to search for
  * @param {number} maxDepth - Maximum depth to search
