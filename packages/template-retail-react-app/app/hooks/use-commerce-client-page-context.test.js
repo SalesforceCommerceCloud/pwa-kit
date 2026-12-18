@@ -10,6 +10,7 @@ import PropTypes from 'prop-types'
 import {act, render, waitFor} from '@testing-library/react'
 import {QueryClient, QueryClientProvider, useQuery} from '@tanstack/react-query'
 import {
+    COMMERCE_CLIENT_PAGE_CONTEXT_KEY,
     buildCommerceClientSrpContext,
     getCommerceClientPageContext,
     useCommerceClientPdpContext,
@@ -509,6 +510,63 @@ describe('SRP shared context lifecycle', () => {
             type: 'srp',
             category: {id: 'coats', name: 'Coats'},
             products: []
+        })
+    })
+    describe('when the widget rejects queryless category context', () => {
+        const browse = {
+            query: null,
+            requestedCategoryId: 'coats',
+            category: {id: 'coats', name: 'Coats'},
+            result: {hits: []}
+        }
+        let consoleError
+        beforeEach(() => {
+            consoleError = jest.spyOn(console, 'error').mockImplementation(() => {})
+            // Released bundles validate in set() and throw without a query.
+            api.set.mockImplementation((context) => {
+                if (context.type === 'srp' && !context.query) {
+                    throw new Error('Search results page context must include a query')
+                }
+            })
+        })
+        afterEach(() => consoleError.mockRestore())
+
+        test('browsing to a category keeps the page up and clears the previous context', () => {
+            const view = render(tree())
+            expect(api.set).toHaveBeenLastCalledWith({type: 'srp', query: 'shoes'})
+
+            expect(() => view.rerender(tree(browse))).not.toThrow()
+            expect(api.set).toHaveBeenCalledTimes(2)
+            expect(api.clear).toHaveBeenCalledTimes(1)
+            expect(consoleError).toHaveBeenCalledWith(
+                'Commerce Client rejected the page context',
+                expect.any(Error)
+            )
+
+            // The rejected context isn't retried when the effect re-runs, or when
+            // the cache listener (the path that crashed) fires again for it.
+            view.rerender(tree({...browse, isFetching: true}))
+            act(() => client.setQueryData(COMMERCE_CLIENT_PAGE_CONTEXT_KEY, (data) => ({...data})))
+            expect(api.set).toHaveBeenCalledTimes(2)
+            expect(api.clear).toHaveBeenCalledTimes(1)
+
+            view.rerender(tree({query: 'boots'}))
+            expect(api.set).toHaveBeenLastCalledWith({type: 'srp', query: 'boots'})
+        })
+
+        test('loading a category page still mounts the widget, with no context', () => {
+            let view
+            expect(() => {
+                view = render(tree(browse))
+            }).not.toThrow()
+            expect(api.set).toHaveBeenCalledTimes(1)
+            expect(api.clear).toHaveBeenCalledTimes(1)
+            expect(inject).toHaveBeenCalledTimes(1)
+            expect(inject.mock.calls[0][0].messagingConfig.enablePageContext).toBe(true)
+
+            // A later search still reaches the widget.
+            view.rerender(tree({query: 'boots'}))
+            expect(api.set).toHaveBeenLastCalledWith({type: 'srp', query: 'boots'})
         })
     })
     test('late widget receives the latest resolved search', () => {

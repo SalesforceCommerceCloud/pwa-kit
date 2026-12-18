@@ -19,6 +19,20 @@ import {
 
 const onClient = typeof window !== 'undefined'
 
+// pageContext.set() validates its argument and throws on a context it rejects:
+// widget bundles 1.55.1 to 1.72.3 reject a category page's results context
+// because it has no search query. It runs inside a synchronous query-cache
+// listener, so catch it to keep the page rendering, and clear the widget's
+// context so the agent doesn't answer about the previous page.
+const setWidgetPageContext = (pageContext, context) => {
+    try {
+        pageContext.set(context)
+    } catch (error) {
+        console.error('Commerce Client rejected the page context', error)
+        pageContext.clear()
+    }
+}
+
 const isTranslationCatalog = (value) =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -160,7 +174,7 @@ const injectCommerceClientWidget = ({
                 // Seed synchronously. Passing messagingConfig.initialPageContext
                 // would let the widget's asynchronous React mount replay an old
                 // snapshot after a subsequent storefront navigation/set/clear.
-                pageContext.set(initialPageContext)
+                setWidgetPageContext(pageContext, initialPageContext)
             } else {
                 // The bundle may retain proxy state from an earlier mount.
                 pageContext.clear()
@@ -243,7 +257,7 @@ const useCommerceClientMessaging = (scriptLoadStatus, options = {}) => {
             if (typeof pageContext?.set !== 'function' || typeof pageContext?.clear !== 'function')
                 return
             if (context) {
-                pageContext.set(context)
+                setWidgetPageContext(pageContext, context)
             } else {
                 pageContext.clear()
             }
