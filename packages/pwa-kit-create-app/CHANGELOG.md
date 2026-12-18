@@ -1,3 +1,6 @@
+## v3.19.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.19.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.19.0 (Jul 13, 2026)
 - Add Commerce Client messaging widget CSP entries (`*.cimulate.ai`, `*.sfcc-store-internal.net`) to `script-src`, `connect-src`, and `img-src` in the generated `ssr.js.hbs` templates, keeping the create-app scaffolding in sync with `template-retail-react-app` (PR #3890). [#3921](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3921)
 - Forward the distributed-tracing `traceparent` header in the generated retail-react-app's `_app-config` (`index.jsx.hbs`), keeping the generator template in sync with `template-retail-react-app` so generated projects propagate the SSR trace onto outbound SCAPI/SLAS calls. [#3889](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3889)
