@@ -1,3 +1,4 @@
+## v3.20.1 (Dec 18, 2026)
 ## v3.20.0 (Aug 12, 2026)
 - Version alignment release; no functional changes to `pwa-kit-react-sdk` since v3.19.0.
 

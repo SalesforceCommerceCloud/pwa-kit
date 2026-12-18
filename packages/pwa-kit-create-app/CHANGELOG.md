@@ -1,3 +1,6 @@
+## v3.20.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.20.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.20.0 (Aug 12, 2026)
 - [Bugfix] Keep the generated `ssr.js.hbs` and `request-processor.js` templates in sync with `template-retail-react-app` for the Trusted Agent (Order on Behalf) callback fix. The request processor now keeps `code` on a `/callback` request when `state` is also present, and the generated `/callback` handler serves that variant with `Cache-Control: no-store` so the callback page can post the result back to the opener, while the standard SLAS redirect stays CDN cacheable.
 
