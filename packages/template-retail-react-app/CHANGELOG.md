@@ -1,3 +1,6 @@
+## v8.2.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.14.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v8.2.0 (Nov 04, 2025)
 
 - Add support for Rule Based Promotions for Choice of Bonus Products. We are currently supporting only one product level rule based promotion per product [#3418](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3418)
