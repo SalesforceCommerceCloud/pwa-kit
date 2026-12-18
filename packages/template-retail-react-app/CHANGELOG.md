@@ -1,3 +1,6 @@
+## v8.1.2 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.13.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v8.1.1 (Oct 1, 2025)
 - International URL Support Message in Shopper Agent chat [#3555](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3355)
 
