@@ -1,3 +1,6 @@
+## 0.5.2-dev
+- Fixed command injection in local custom API discovery by removing shell-based file searches.
+
 ## 0.5.1
 - Discontinued PWA Kit MCP. Use [B2C DX MCP](https://salesforcecommercecloud.github.io/b2c-developer-tooling/mcp/) instead.
 - Added deprecation notices to the README, package metadata, and server startup.
