@@ -1,3 +1,6 @@
+## v3.16.1 (Dec 18, 2026)
+- Update PWA-Kit SDKs to v3.16.1, which pins webpack to 5.113.0 to fix production server-rendered pages rendering `[object Object]` [#4171](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4171)
+
 ## v3.16.0 (Feb 12, 2026)
 - Add new One-Click Checkout configuration [#3609](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3609)
 - Support email mode by default for passwordless login and password reset in a generated app [#3525](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3525)
