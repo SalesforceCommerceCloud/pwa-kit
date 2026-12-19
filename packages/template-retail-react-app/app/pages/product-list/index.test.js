@@ -591,10 +591,19 @@ test.each([
         state: 'another category was returned',
         categoryId: jacketsCategory.id,
         categoryResult: {data: {id: 'mens-clothing', name: 'Mens'}}
+    },
+    {
+        path: `/category/${jacketsCategory.id}`,
+        type: 'plp',
+        state: 'category resolved and no query',
+        categoryId: jacketsCategory.id,
+        // Without a query the page header renders the category's breadcrumb.
+        categoryResult: {data: {...jacketsCategory, parentCategoryTree: [jacketsCategory]}},
+        expectedCategory: jacketsCategory
     }
 ])(
-    'publishes SRP context for $path with $state',
-    async ({path, term, categoryId, categoryResult = {}, expectedCategory}) => {
+    'publishes listing context for $path with $state',
+    async ({path, type = 'srp', term, categoryId, categoryResult = {}, expectedCategory}) => {
         const appConfig = getConfig().app
         const originalConfig = appConfig.commerceAgent
         appConfig.commerceAgent = {
@@ -631,7 +640,8 @@ test.each([
             )
             await waitFor(() => {
                 const context = getCommerceClientPageContext(queryClient)
-                expect(context).toEqual(expect.objectContaining({type: 'srp', query: term}))
+                expect(context.type).toBe(type)
+                expect(context.query).toBe(term)
                 expect(context.category).toEqual(expectedCategory)
                 const tiles = screen.getAllByTestId(/^sf-product-tile-/)
                 expect(context.products.map(({id}) => id)).toEqual(

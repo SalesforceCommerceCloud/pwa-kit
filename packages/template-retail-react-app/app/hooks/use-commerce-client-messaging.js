@@ -19,6 +19,25 @@ import {
 
 const onClient = typeof window !== 'undefined'
 
+// pageContext.set() validates its argument and throws on a context it rejects;
+// for example, bundles older than 1.68.0 don't know the category page's `plp`
+// type. The bundle is whichever version the site configures, so a rejection
+// mustn't break the storefront. While syncing on navigation, set() runs inside
+// a synchronous query-cache listener, where a throw reaches the app-level error
+// boundary; while seeding at injection, a throw stops the widget from mounting.
+// So log the rejection, and clear the widget's context so the agent doesn't
+// answer about the previous page.
+const setWidgetPageContext = (pageContext, context) => {
+    try {
+        pageContext.set(context)
+    } catch (error) {
+        const hint =
+            context.type === 'plp' ? ' (category context needs cc_cdnVersion >= 1.68.0)' : ''
+        console.error(`Commerce Client rejected ${context.type} page context${hint}`, error)
+        pageContext.clear()
+    }
+}
+
 const isTranslationCatalog = (value) =>
     typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -160,7 +179,7 @@ const injectCommerceClientWidget = ({
                 // Seed synchronously. Passing messagingConfig.initialPageContext
                 // would let the widget's asynchronous React mount replay an old
                 // snapshot after a subsequent storefront navigation/set/clear.
-                pageContext.set(initialPageContext)
+                setWidgetPageContext(pageContext, initialPageContext)
             } else {
                 // The bundle may retain proxy state from an earlier mount.
                 pageContext.clear()
@@ -243,7 +262,7 @@ const useCommerceClientMessaging = (scriptLoadStatus, options = {}) => {
             if (typeof pageContext?.set !== 'function' || typeof pageContext?.clear !== 'function')
                 return
             if (context) {
-                pageContext.set(context)
+                setWidgetPageContext(pageContext, context)
             } else {
                 pageContext.clear()
             }

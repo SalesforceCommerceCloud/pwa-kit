@@ -106,7 +106,9 @@ module.exports = {
             // for the commerce_agent_context envelope, context chips, and local dividers.
             // Uses public pageContext.set/clear, including seeding before widget mount,
             // and enables the shopper-agent handoff to prime product context.
-            // Product rows and category-only context require a messaging bundle with SRP-8 support.
+            // Product rows require a messaging bundle with SRP-8 support. Category pages without a
+            // search query send `plp` context, which needs messaging.umd.js >= 1.68.0; older bundles
+            // reject it, so those pages send no context.
             // Forwarded as messagingConfig.enablePageContext; the widget defaults to false.
             cc_enablePageContext: 'false',
             // Optional URL to customer's component override script. Must use HTTPS;
