@@ -2699,7 +2699,9 @@ describe('ShopperAgent Component', () => {
                     // stale, so it must not call SCRT2 with the ended conversation's JWT
                     // or link that conversation to the guest.
                     await act(async () => {
-                        rejectWidgetCall(new Error('Client is not connected. Call connect() first.'))
+                        rejectWidgetCall(
+                            new Error('Client is not connected. Call connect() first.')
+                        )
                     })
                     await act(async () => {})
 
