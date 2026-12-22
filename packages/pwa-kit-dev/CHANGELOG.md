@@ -1,3 +1,4 @@
+## v3.22.0-nightly-20261222080228 (Dec 22, 2026)
 ## v3.22.0-dev (Oct 09, 2026)
 - Pin webpack to 5.113.0 to avoid a production minifier regression that corrupts server-rendered HTML and bootstrap JSON.
 - Add Node 26 support.

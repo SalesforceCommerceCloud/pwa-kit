@@ -1,3 +1,4 @@
+## v3.22.0-nightly-20261222080228 (Dec 22, 2026)
 ## v3.22.0-dev (Oct 09, 2026)
 - [Feature] Add preview cookie lifecycle helpers (`serializePreviewCookie`, `serializeClearPreviewCookie`, `isPreviewActive`, `getJwtExpiry`) and export `SHARE_PREVIEW_COOKIE_NAME` from `share-preview`. Cookie `Max-Age` is derived from the JWT `exp` claim; clearing sets `Max-Age=0`. [#4169](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4169)
 - [Feature] Add `createSharePreviewMiddleware` Express guard middleware for share-preview links. Strips empty/invalid `previewContext` tokens via redirect with `Cache-Control: no-store`; valid tokens pass through to the React layer for client-side processing.
