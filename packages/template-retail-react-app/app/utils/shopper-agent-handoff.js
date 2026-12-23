@@ -5,6 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 
+import {COMMERCE_CLIENT_LAUNCH_SOURCES} from '@salesforce/retail-react-app/app/constants'
 import {openShopperAgentWidget} from '@salesforce/retail-react-app/app/utils/shopper-agent-utils'
 
 const onClient = typeof window !== 'undefined'
@@ -93,7 +94,7 @@ export const handoffToShopperAgent = async ({
         )
     }
 
-    openShopperAgentWidget({launchSource: 'inline_widget'})
+    openShopperAgentWidget({launchSource: COMMERCE_CLIENT_LAUNCH_SOURCES.INLINE_WIDGET})
 
     let seeded = false
     if (provider === 'commerce-client') {
