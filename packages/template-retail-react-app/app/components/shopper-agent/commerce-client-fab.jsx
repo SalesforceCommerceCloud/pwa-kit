@@ -195,7 +195,7 @@ const CommerceClientFab = ({
                 type="button"
                 data-testid="commerce-client-fab"
                 aria-label={accessibleLabel}
-                onClick={() => openCommerceClientWidget(true)}
+                onClick={() => openCommerceClientWidget(true, {launchSource: 'widget_launcher'})}
                 onMouseEnter={onHoverStart}
                 onMouseLeave={onHoverEnd}
                 onFocus={onFocusStart}
