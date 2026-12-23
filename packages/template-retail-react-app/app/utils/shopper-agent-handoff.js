@@ -93,7 +93,7 @@ export const handoffToShopperAgent = async ({
         )
     }
 
-    openShopperAgentWidget()
+    openShopperAgentWidget({launchSource: 'inline_widget'})
 
     let seeded = false
     if (provider === 'commerce-client') {

@@ -16,7 +16,7 @@ import {openShopperAgentWidget} from '@salesforce/retail-react-app/app/utils/sho
  */
 export function useShopperAgent() {
     const open = useCallback(() => {
-        openShopperAgentWidget()
+        openShopperAgentWidget({launchSource: 'header_button'})
     }, [])
 
     return {actions: {open}}

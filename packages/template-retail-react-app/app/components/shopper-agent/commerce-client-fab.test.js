@@ -38,7 +38,7 @@ describe('CommerceClientFab', () => {
 
         fireEvent.click(screen.getByTestId('commerce-client-fab'))
 
-        expect(mockToggleWidgetOpen).toHaveBeenCalledWith(true)
+        expect(mockToggleWidgetOpen).toHaveBeenCalledWith(true, {launchSource: 'widget_launcher'})
     })
 
     test('docks to the right corner by default', () => {
