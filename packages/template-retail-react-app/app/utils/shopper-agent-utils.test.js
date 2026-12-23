@@ -564,6 +564,19 @@ describe('shopper-agent-utils', () => {
             expect(mockLaunchChat).not.toHaveBeenCalled()
         })
 
+        test('should forward launch options to the Commerce Client widget', () => {
+            const mockToggle = jest.fn()
+            global.window = {
+                CimulateMessaging: {
+                    eventHandlers: {components: {toggleWidgetOpen: mockToggle}}
+                }
+            }
+
+            openShopperAgentWidget({launchSource: 'header_button'})
+
+            expect(mockToggle).toHaveBeenCalledWith(true, {launchSource: 'header_button'})
+        })
+
         test('should fall back to MIAW launchChat when the Commerce Client SDK is absent', () => {
             const mockLaunchChat = jest.fn()
             global.window = {
