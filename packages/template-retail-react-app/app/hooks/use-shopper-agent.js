@@ -5,6 +5,7 @@
  * For full license text, see the LICENSE file in the repo root or https://opensource.org/licenses/BSD-3-Clause
  */
 import {useCallback} from 'react'
+import {COMMERCE_CLIENT_LAUNCH_SOURCES} from '@salesforce/retail-react-app/app/constants'
 import {openShopperAgentWidget} from '@salesforce/retail-react-app/app/utils/shopper-agent-utils'
 
 /**
@@ -16,7 +17,7 @@ import {openShopperAgentWidget} from '@salesforce/retail-react-app/app/utils/sho
  */
 export function useShopperAgent() {
     const open = useCallback(() => {
-        openShopperAgentWidget({launchSource: 'header_button'})
+        openShopperAgentWidget({launchSource: COMMERCE_CLIENT_LAUNCH_SOURCES.HEADER_BUTTON})
     }, [])
 
     return {actions: {open}}

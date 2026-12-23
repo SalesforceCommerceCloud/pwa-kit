@@ -278,6 +278,12 @@ export const DEFAULT_COMMERCE_CLIENT_ELEMENT_ID = 'commerce-client-messaging-wid
  */
 export const COMMERCE_CLIENT_CDN_BASE_URL = 'https://cdn.search.cimulate.ai/copilot-widget'
 
+export const COMMERCE_CLIENT_LAUNCH_SOURCES = {
+    HEADER_BUTTON: 'header_button',
+    INLINE_WIDGET: 'inline_widget',
+    WIDGET_LAUNCHER: 'widget_launcher'
+}
+
 /**
  * Window event the Commerce Client widget dispatches on every UI state change,
  * with `detail` of `{property, value}` (e.g. `{property: 'isOpen', value: true}` or
