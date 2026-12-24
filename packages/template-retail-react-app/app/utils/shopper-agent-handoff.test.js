@@ -116,7 +116,7 @@ describe('handoffToShopperAgent', () => {
             productContext: {productId: '500400', productName: 'Serum'}
         })
 
-        expect(toggleWidgetOpen).toHaveBeenCalledWith(true)
+        expect(toggleWidgetOpen).toHaveBeenCalledWith(true, {launchSource: 'inline_widget'})
         expect(sendMessage).toHaveBeenCalledWith('does this work with sensitive skin?')
         expect(result).toEqual({opened: true, seeded: true, provider: 'commerce-client'})
     })
@@ -125,7 +125,7 @@ describe('handoffToShopperAgent', () => {
         const {toggleWidgetOpen} = installCommerceClient()
         const result = await handoffToShopperAgent({question: 'any send?'})
 
-        expect(toggleWidgetOpen).toHaveBeenCalledWith(true)
+        expect(toggleWidgetOpen).toHaveBeenCalledWith(true, {launchSource: 'inline_widget'})
         expect(result).toEqual({opened: true, seeded: false, provider: 'commerce-client'})
     })
 
@@ -182,6 +182,7 @@ describe('handoffToShopperAgent', () => {
         const result = await handoffToShopperAgent({question: 'miaw path'})
 
         expect(launchChat).toHaveBeenCalledTimes(1)
+        expect(launchChat).toHaveBeenCalledWith()
         expect(result).toEqual({opened: true, seeded: false, provider: 'miaw'})
         expect(console.warn).toHaveBeenCalled()
     })

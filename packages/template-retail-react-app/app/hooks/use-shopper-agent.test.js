@@ -34,6 +34,7 @@ describe('useShopperAgent', () => {
         })
 
         expect(openShopperAgentWidget).toHaveBeenCalledTimes(1)
+        expect(openShopperAgentWidget).toHaveBeenCalledWith({launchSource: 'header_button'})
     })
 
     test('should call openShopperAgentWidget each time actions.open is invoked', () => {

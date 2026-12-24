@@ -11,7 +11,10 @@ import {useIntl} from 'react-intl'
 import {keyframes} from '@emotion/react'
 import {Box, Portal} from '@salesforce/retail-react-app/app/components/shared/ui'
 import {SparkleFilledIcon} from '@salesforce/retail-react-app/app/components/icons'
-import {COMMERCE_CLIENT_UI_STATE_EVENT} from '@salesforce/retail-react-app/app/constants'
+import {
+    COMMERCE_CLIENT_LAUNCH_SOURCES,
+    COMMERCE_CLIENT_UI_STATE_EVENT
+} from '@salesforce/retail-react-app/app/constants'
 import {
     getPersistedCommerceClientOpenState,
     openCommerceClientWidget
@@ -195,7 +198,11 @@ const CommerceClientFab = ({
                 type="button"
                 data-testid="commerce-client-fab"
                 aria-label={accessibleLabel}
-                onClick={() => openCommerceClientWidget(true)}
+                onClick={() =>
+                    openCommerceClientWidget(true, {
+                        launchSource: COMMERCE_CLIENT_LAUNCH_SOURCES.WIDGET_LAUNCHER
+                    })
+                }
                 onMouseEnter={onHoverStart}
                 onMouseLeave={onHoverEnd}
                 onFocus={onFocusStart}
