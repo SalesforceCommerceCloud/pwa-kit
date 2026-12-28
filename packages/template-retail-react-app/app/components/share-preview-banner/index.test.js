@@ -20,7 +20,7 @@ describe('formatTimeRemaining', () => {
     })
 
     test('returns days and hours', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 5 * 86400 + 3 * 3600)).toBe('5 days, 3 hours')
+        expect(formatTimeRemaining(NOW_SECONDS + 5 * 86400 + 3 * 3600)).toBe('5 days and 3 hours')
     })
 
     test('returns days only when hours are 0', () => {
@@ -32,15 +32,15 @@ describe('formatTimeRemaining', () => {
     })
 
     test('returns "1 day, 1 hour" singular', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 86400 + 3600)).toBe('1 day, 1 hour')
+        expect(formatTimeRemaining(NOW_SECONDS + 86400 + 3600)).toBe('1 day and 1 hour')
     })
 
     test('returns "2 days, 1 hour" with singular hour', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 2 * 86400 + 3600)).toBe('2 days, 1 hour')
+        expect(formatTimeRemaining(NOW_SECONDS + 2 * 86400 + 3600)).toBe('2 days and 1 hour')
     })
 
     test('returns hours and minutes', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 3600 + 1800)).toBe('1 hour, 30 minutes')
+        expect(formatTimeRemaining(NOW_SECONDS + 3600 + 1800)).toBe('1 hour and 30 minutes')
     })
 
     test('returns hours only when minutes are 0', () => {
@@ -48,11 +48,13 @@ describe('formatTimeRemaining', () => {
     })
 
     test('returns "3 hours, 1 minute" with singular minute', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 3 * 3600 + 60)).toBe('3 hours, 1 minute')
+        expect(formatTimeRemaining(NOW_SECONDS + 3 * 3600 + 60)).toBe('3 hours and 1 minute')
     })
 
     test('returns "23 hours, 45 minutes"', () => {
-        expect(formatTimeRemaining(NOW_SECONDS + 23 * 3600 + 45 * 60)).toBe('23 hours, 45 minutes')
+        expect(formatTimeRemaining(NOW_SECONDS + 23 * 3600 + 45 * 60)).toBe(
+            '23 hours and 45 minutes'
+        )
     })
 
     test('returns minutes only', () => {

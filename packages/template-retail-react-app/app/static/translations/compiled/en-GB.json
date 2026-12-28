@@ -5150,7 +5150,7 @@
   "share_preview_banner.reset_button": [
     {
       "type": 0,
-      "value": "Reset context"
+      "value": "Reset Context"
     }
   ],
   "share_preview_banner.resetting": [
@@ -5162,13 +5162,13 @@
   "share_preview_banner.title": [
     {
       "type": 0,
-      "value": "You are viewing a custom preview."
+      "value": "You're viewing a custom preview."
     }
   ],
   "share_preview_banner.title_with_expiry": [
     {
       "type": 0,
-      "value": "You are viewing a custom preview which expires in "
+      "value": "You're viewing a custom preview that expires in "
     },
     {
       "type": 1,

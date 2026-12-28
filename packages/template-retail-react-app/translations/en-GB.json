@@ -2115,16 +2115,16 @@
     "defaultMessage": "Exiting resets your preview settings."
   },
   "share_preview_banner.reset_button": {
-    "defaultMessage": "Reset context"
+    "defaultMessage": "Reset Context"
   },
   "share_preview_banner.resetting": {
     "defaultMessage": "Resetting..."
   },
   "share_preview_banner.title": {
-    "defaultMessage": "You are viewing a custom preview."
+    "defaultMessage": "You're viewing a custom preview."
   },
   "share_preview_banner.title_with_expiry": {
-    "defaultMessage": "You are viewing a custom preview which expires in {timeRemaining}."
+    "defaultMessage": "You're viewing a custom preview that expires in {timeRemaining}."
   },
   "shipping_address.action.ship_to_multiple_addresses": {
     "defaultMessage": "Ship to multiple addresses"
