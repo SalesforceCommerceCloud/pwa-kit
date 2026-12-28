@@ -33,12 +33,12 @@ export function formatTimeRemaining(expiry) {
     if (days >= 1) {
         const parts = [pluralize(days, 'day')]
         if (remainingHours > 0) parts.push(pluralize(remainingHours, 'hour'))
-        return parts.join(', ')
+        return parts.join(' and ')
     }
     if (totalHours >= 1) {
         const parts = [pluralize(totalHours, 'hour')]
         if (remainingMinutes > 0) parts.push(pluralize(remainingMinutes, 'minute'))
-        return parts.join(', ')
+        return parts.join(' and ')
     }
     if (totalMinutes >= 1) return pluralize(totalMinutes, 'minute')
     return 'less than a minute'
@@ -73,13 +73,13 @@ const SharePreviewBanner = () => {
                                       {
                                           id: 'share_preview_banner.title_with_expiry',
                                           defaultMessage:
-                                              'You are viewing a custom preview which expires in {timeRemaining}.'
+                                              "You're viewing a custom preview that expires in {timeRemaining}."
                                       },
                                       {timeRemaining: expiryText}
                                   )
                                 : intl.formatMessage({
                                       id: 'share_preview_banner.title',
-                                      defaultMessage: 'You are viewing a custom preview.'
+                                      defaultMessage: "You're viewing a custom preview."
                                   })}
                         </Text>{' '}
                         <Text as="span" fontSize="sm" color="blue.600">
@@ -109,7 +109,7 @@ const SharePreviewBanner = () => {
                 >
                     {intl.formatMessage({
                         id: 'share_preview_banner.reset_button',
-                        defaultMessage: 'Reset context'
+                        defaultMessage: 'Reset Context'
                     })}
                 </Button>
             </Flex>
