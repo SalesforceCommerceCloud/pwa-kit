@@ -16,10 +16,12 @@ import {
     findDwJsonPath,
     loadConfig,
     getOAuthToken,
-    callCustomApiDxEndpoint
+    callCustomApiDxEndpoint,
+    loadCustomApiFromFallbackPath
 } from './utils'
 import fs from 'fs'
 import path from 'path'
+import os from 'os'
 
 describe('Utils', () => {
     describe('EmptyJsonSchema', () => {
@@ -874,5 +876,87 @@ describe('detectWorkspacePaths', () => {
         process.env.PWA_STOREFRONT_APP_PATH = tempApp
         const utils = await import('./utils')
         await expect(utils.detectWorkspacePaths()).rejects.toThrow('Routes file not found at:')
+    })
+})
+
+describe('custom API filesystem discovery', () => {
+    let tempDir
+    let originalEnv
+
+    beforeEach(() => {
+        tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'mcp-discovery-'))
+        originalEnv = {
+            SFCC_CARTRIDGE_PATH: process.env.SFCC_CARTRIDGE_PATH,
+            PWA_STOREFRONT_APP_PATH: process.env.PWA_STOREFRONT_APP_PATH,
+            MCP_TEST_MARKER: process.env.MCP_TEST_MARKER
+        }
+        process.env.SFCC_CARTRIDGE_PATH = tempDir
+        delete process.env.PWA_STOREFRONT_APP_PATH
+    })
+
+    afterEach(() => {
+        for (const [key, value] of Object.entries(originalEnv)) {
+            if (value === undefined) delete process.env[key]
+            else process.env[key] = value
+        }
+        jest.restoreAllMocks()
+        fs.rmSync(tempDir, {recursive: true, force: true})
+    })
+
+    const writeApi = (dir) => {
+        fs.mkdirSync(dir, {recursive: true})
+        fs.writeFileSync(path.join(dir, 'api.json'), JSON.stringify({name: 'test-api'}))
+    }
+
+    it('treats shell metacharacters in search and discovered paths as literal names', () => {
+        const marker = path.join(tempDir, 'marker')
+        process.env.MCP_TEST_MARKER = marker
+        const searchDir = path.join(tempDir, '$(touch${IFS}${MCP_TEST_MARKER})')
+        const apiDir = path.join(searchDir, '$(touch${IFS}${MCP_TEST_MARKER})')
+        writeApi(apiDir)
+        fs.mkdirSync(path.join(apiDir, 'schema'))
+        fs.writeFileSync(path.join(apiDir, 'schema', 'schema.yaml'), 'openapi: 3.0.0')
+        process.env.SFCC_CARTRIDGE_PATH = searchDir
+
+        expect(loadCustomApiFromFallbackPath()).toMatchObject({
+            apiJson: {name: 'test-api'},
+            apiJsonPath: path.join(apiDir, 'api.json'),
+            schemaYaml: 'openapi: 3.0.0'
+        })
+        expect(fs.existsSync(marker)).toBe(false)
+    })
+
+    it('skips excluded directories and permits a missing schema', () => {
+        writeApi(path.join(tempDir, 'node_modules', 'ignored'))
+        const apiDir = path.join(tempDir, 'cartridge')
+        writeApi(apiDir)
+
+        expect(loadCustomApiFromFallbackPath()).toMatchObject({
+            apiJsonPath: path.join(apiDir, 'api.json'),
+            schemaYaml: null
+        })
+        fs.rmSync(apiDir, {recursive: true})
+        expect(loadCustomApiFromFallbackPath()).toBeNull()
+    })
+
+    it('limits traversal depth', () => {
+        const withinLimit = path.join(tempDir, ...Array(10).fill('child'))
+        const beyondLimit = path.join(withinLimit, 'child')
+        writeApi(beyondLimit)
+        expect(loadCustomApiFromFallbackPath()).toBeNull()
+        writeApi(withinLimit)
+        expect(loadCustomApiFromFallbackPath().apiJsonPath).toBe(path.join(withinLimit, 'api.json'))
+    })
+
+    it('handles missing and unreadable search paths', () => {
+        process.env.SFCC_CARTRIDGE_PATH = path.join(tempDir, 'missing')
+        expect(loadCustomApiFromFallbackPath()).toBeNull()
+        process.env.SFCC_CARTRIDGE_PATH = tempDir
+        jest.spyOn(fs, 'readdirSync').mockImplementation(() => {
+            const error = new Error('permission denied')
+            error.code = 'EACCES'
+            throw error
+        })
+        expect(loadCustomApiFromFallbackPath()).toBeNull()
     })
 })
