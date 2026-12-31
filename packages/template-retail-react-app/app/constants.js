@@ -265,24 +265,6 @@ export const USER_NOT_FOUND_ERROR = /user not found/i
  */
 export const PARTIAL_HYDRATION_ENABLED = false
 
-// Constants for Salesforce Payments
-export const PAYMENT_METHOD_TYPES = {
-    CARD: 'card',
-    PAYPAL: 'paypal',
-    VENMO: 'venmo'
-}
-
-export const PAYMENT_GATEWAYS = {
-    STRIPE: 'stripe',
-    ADYEN: 'adyen',
-    PAYPAL: 'paypal'
-}
-
-export const SETUP_FUTURE_USAGE = {
-    ON_SESSION: 'on_session',
-    OFF_SESSION: 'off_session'
-}
-
 // Constants for the Commerce Client messaging widget
 /**
  * Default DOM element id the Commerce Client widget is rendered into.
@@ -295,6 +277,12 @@ export const DEFAULT_COMMERCE_CLIENT_ELEMENT_ID = 'commerce-client-messaging-wid
  * `commerceClientScriptSourceUrl` overrides it entirely (local dev / self-hosting).
  */
 export const COMMERCE_CLIENT_CDN_BASE_URL = 'https://cdn.search.cimulate.ai/copilot-widget'
+
+export const COMMERCE_CLIENT_LAUNCH_SOURCES = {
+    HEADER_BUTTON: 'header_button',
+    INLINE_WIDGET: 'inline_widget',
+    WIDGET_LAUNCHER: 'widget_launcher'
+}
 
 /**
  * Window event the Commerce Client widget dispatches on every UI state change,
@@ -315,29 +303,17 @@ export const COMMERCE_CLIENT_OPEN_STATE_KEY = 'commerce-client-agent-open'
  * Default Embedded Messaging capabilities version forwarded to the Commerce Client
  * widget via `messagingConfig.capabilitiesVersion`. Override per environment through the
  * `cc_capabilitiesVersion` field in `COMMERCE_AGENT_SETTINGS`.
+ * Must be '66' or higher: SCRT2 silently drops custom context variables (page context,
+ * guest order lookup details) below it.
  */
-export const DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION = '65'
+export const DEFAULT_COMMERCE_CLIENT_CAPABILITIES_VERSION = '66'
 
 /**
  * Default capabilities version for the inline (embedded) agent widget.
- * Separate from the Commerce Client version because the inline widget
- * requires v66+ for context-variable support.
+ * Same value as the Commerce Client default; kept as its own constant so the two
+ * widgets can be changed independently.
  */
 export const DEFAULT_EMBEDDED_AGENT_CAPABILITIES_VERSION = '66'
-
-/**
- * Default theme applied to the Commerce Client widget. Individual values can be
- * overridden by passing a partial `theme` object to the hook.
- * These map internally to the `--cim-widget-*` CSS custom properties.
- */
-export const DEFAULT_COMMERCE_CLIENT_THEME = {
-    primaryColor: '#0176d3',
-    secondaryColor: '#014486',
-    fontColor: '#1a202c',
-    fontFamily: 'inherit',
-    backgroundColor: '#ffffff',
-    borderColor: '#dddddd'
-}
 
 /**
  * Default component configuration for the Commerce Client widget. The widget renders

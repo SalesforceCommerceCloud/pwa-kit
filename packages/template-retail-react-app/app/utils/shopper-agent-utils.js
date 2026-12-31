@@ -103,20 +103,25 @@ export function resetEmbeddedMessagingForCommerceSessionChange() {
 /**
  * Show or hide the Commerce Client messaging widget.
  *
- * Uses the SDK exposed on `window.CimulateMessaging.eventHandlers`. Passing no
- * argument toggles the widget; pass `true`/`false` to explicitly set its state.
+ * Uses the SDK exposed on `window.CimulateMessaging.eventHandlers`.
+ * Opens the widget by default. Pass `false` to hide it.
  *
  * @function openCommerceClientWidget
  * @param {boolean} [show=true] - Whether to show (true) or hide (false) the widget
+ * @param {Object} [options] - Options passed to the widget
+ * @param {string} [options.launchSource] - What opened the widget.
+ *   Launch attribution is supported in widget version `1.72.6` or later. Earlier versions
+ *   ignore `launchSource` without affecting widget functionality.
  * @returns {void}
  */
-export function openCommerceClientWidget(show = true) {
+export function openCommerceClientWidget(show = true, options) {
     if (!onClient) return
 
     try {
         const components = window.CimulateMessaging?.eventHandlers?.components
         if (components && typeof components.toggleWidgetOpen === 'function') {
-            components.toggleWidgetOpen(show)
+            if (options) components.toggleWidgetOpen(show, options)
+            else components.toggleWidgetOpen(show)
         }
     } catch (error) {
         console.error('Shopper Agent: Error toggling Commerce Client widget', error)
@@ -211,14 +216,16 @@ export function getPersistedCommerceClientOpenState() {
  * integration.
  *
  * @function openShopperAgentWidget
+ * @param {Object} [options] - Options passed to the Commerce Client widget
+ * @param {string} [options.launchSource] - What opened the widget
  * @returns {void}
  */
-export function openShopperAgentWidget() {
+export function openShopperAgentWidget(options) {
     if (!onClient) return
 
     try {
         if (window.CimulateMessaging?.eventHandlers?.components?.toggleWidgetOpen) {
-            openCommerceClientWidget(true)
+            openCommerceClientWidget(true, options)
             return
         }
 

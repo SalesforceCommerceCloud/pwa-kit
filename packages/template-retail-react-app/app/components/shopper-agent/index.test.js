@@ -67,7 +67,8 @@ const mockEmbeddedService = {
 // Mock window.embeddedservice_bootstrap
 Object.defineProperty(window, 'embeddedservice_bootstrap', {
     value: mockEmbeddedService,
-    writable: true
+    writable: true,
+    configurable: true
 })
 
 // Mock the useScript hook
@@ -82,6 +83,11 @@ jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
     default: jest.fn()
 }))
 
+jest.mock('@salesforce/retail-react-app/app/hooks/use-commerce-client-cart', () => ({
+    __esModule: true,
+    default: jest.fn()
+}))
+
 // Mock the Commerce Client FAB (internals covered by commerce-client-fab.test.js).
 jest.mock('@salesforce/retail-react-app/app/components/shopper-agent/commerce-client-fab', () => ({
     __esModule: true,
@@ -90,7 +96,8 @@ jest.mock('@salesforce/retail-react-app/app/components/shopper-agent/commerce-cl
         return React.createElement('button', {
             'data-testid': 'commerce-client-fab',
             'data-position': props.position,
-            'data-panel-open-by-default': String(props.isPanelOpenByDefault)
+            'data-panel-open-by-default': String(props.isPanelOpenByDefault),
+            'data-fab-label': props.fabLabel
         })
     }
 }))
@@ -160,6 +167,7 @@ import {
 import useMultiSite from '@salesforce/retail-react-app/app/hooks/use-multi-site'
 import {useTheme} from '@salesforce/retail-react-app/app/components/shared/ui'
 import useCommerceClientMessaging from '@salesforce/retail-react-app/app/hooks/use-commerce-client-messaging'
+import useCommerceClientCart from '@salesforce/retail-react-app/app/hooks/use-commerce-client-cart'
 import {attachAgentProductLinkRouting} from '@salesforce/retail-react-app/app/utils/shopper-agent-product-links'
 
 // Get mocked functions
@@ -1556,11 +1564,69 @@ describe('ShopperAgent Component', () => {
                 />
             )
 
+        test('forwards direct transport and the optional cart iframe', () => {
+            renderCommerceClient({
+                cc_cdnVersion: '1.58.1',
+                cc_cartTransport: 'direct',
+                cc_storefrontCartPageUrl: '/embedded-cart'
+            })
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'direct'})
+            )
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({
+                    cartTransport: 'direct',
+                    storefrontCartPageUrl: '/embedded-cart'
+                })
+            )
+        })
+        test('defaults to agent transport and ignores cart iframe configuration in agent mode', () => {
+            renderCommerceClient({cc_storefrontCartPageUrl: '/embedded-cart'})
+            expect(useCommerceClientCart).toHaveBeenCalledWith(
+                expect.objectContaining({transport: 'agent'})
+            )
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({cartTransport: 'agent', storefrontCartPageUrl: ''})
+            )
+        })
+
         test('renders the Commerce Client widget when settings are valid', () => {
             renderCommerceClient()
 
             expect(screen.getByTestId('shopper-agent')).toBeInTheDocument()
             expect(screen.getByTestId('commerce-client-agent-widget')).toBeInTheDocument()
+        })
+
+        test.each([
+            [undefined, undefined],
+            ['true', true],
+            ['false', false],
+            [' True ', true]
+        ])(
+            'forwards cc_enablePageContext %s using widget boolean conventions',
+            (value, expected) => {
+                renderCommerceClient({cc_enablePageContext: value})
+                expect(useCommerceClientMessaging).toHaveBeenLastCalledWith(
+                    expect.anything(),
+                    expect.objectContaining({enablePageContext: expected})
+                )
+                expect(mockedUseMiaw).not.toHaveBeenCalled()
+            }
+        )
+
+        test.each([
+            [undefined, undefined],
+            ['true', true],
+            ['false', false],
+            [true, true]
+        ])('forwards cc_enableOrderTracking %p as %p', (value, expected) => {
+            renderCommerceClient({cc_enableOrderTracking: value})
+            expect(useCommerceClientMessaging).toHaveBeenLastCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableOrderTracking: expected})
+            )
         })
 
         describe('floating action button gating', () => {
@@ -1598,6 +1664,40 @@ describe('ShopperAgent Component', () => {
                 renderCommerceClient()
 
                 expect(screen.queryByTestId('commerce-client-fab')).toBeNull()
+            })
+
+            test('passes cc_theme.fabIconLabel to the FAB as its label', () => {
+                mockedUseScript.mockReturnValue({loaded: true, error: false})
+
+                renderCommerceClient({
+                    cc_showFab: 'true',
+                    cc_theme: {preset: 'commerce', fabIconLabel: 'Find your next favorite'}
+                })
+
+                expect(screen.getByTestId('commerce-client-fab')).toHaveAttribute(
+                    'data-fab-label',
+                    'Find your next favorite'
+                )
+            })
+
+            test('leaves the FAB label unset when cc_theme has no fabIconLabel', () => {
+                mockedUseScript.mockReturnValue({loaded: true, error: false})
+
+                renderCommerceClient({cc_showFab: 'true', cc_theme: {preset: 'commerce'}})
+
+                expect(screen.getByTestId('commerce-client-fab')).not.toHaveAttribute(
+                    'data-fab-label'
+                )
+            })
+
+            test('renders the FAB without crashing when cc_theme is undefined', () => {
+                mockedUseScript.mockReturnValue({loaded: true, error: false})
+
+                renderCommerceClient({cc_showFab: 'true', cc_theme: undefined})
+
+                expect(screen.getByTestId('commerce-client-fab')).not.toHaveAttribute(
+                    'data-fab-label'
+                )
             })
         })
 
@@ -1645,12 +1745,12 @@ describe('ShopperAgent Component', () => {
             )
         })
 
-        test('defaults capabilitiesVersion to 65 in the widget options', () => {
+        test('defaults capabilitiesVersion to 66 in the widget options', () => {
             renderCommerceClient()
 
             expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
                 expect.anything(),
-                expect.objectContaining({capabilitiesVersion: '65'})
+                expect.objectContaining({capabilitiesVersion: '66'})
             )
         })
 
@@ -1762,6 +1862,21 @@ describe('ShopperAgent Component', () => {
             const widgetOptions = calls[calls.length - 1][1]
 
             expect(widgetOptions).not.toHaveProperty('overrides')
+        })
+
+        test('forwards cc_theme with preset to the widget options', () => {
+            const theme = {
+                preset: 'commerce',
+                density: 'comfortable',
+                shape: 'round',
+                elevation: 'raised'
+            }
+            renderCommerceClient({cc_theme: theme})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({theme})
+            )
         })
 
         test('opens the widget automatically when cc_isOpen is true', () => {
@@ -1903,6 +2018,33 @@ describe('ShopperAgent Component', () => {
             )
         })
 
+        test('defaults feedback to false in the widget options', () => {
+            renderCommerceClient()
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: false})
+            )
+        })
+
+        test('forwards cc_enableFeedback as true when explicitly set', () => {
+            renderCommerceClient({cc_enableFeedback: 'true'})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: true})
+            )
+        })
+
+        test('accepts a boolean cc_enableFeedback from JSON settings', () => {
+            renderCommerceClient({cc_enableFeedback: true})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({enableFeedback: true})
+            )
+        })
+
         test('loads the Commerce Client bundle via useScript, resolving cc_cdnVersion to a CDN URL', () => {
             renderCommerceClient()
 
@@ -1994,6 +2136,44 @@ describe('ShopperAgent Component', () => {
             expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({headerConfig, suggestionButtonConfig, promptsConfig})
+            )
+        })
+
+        test('uses and normalizes the active storefront locale for the widget by default', () => {
+            mockedUseMultiSite.mockReturnValue({
+                locale: {id: 'fr_FR', preferredCurrency: 'EUR'},
+                buildUrl: jest.fn()
+            })
+
+            renderCommerceClient()
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({locale: 'fr-FR'})
+            )
+        })
+
+        test('prefers and normalizes an explicitly configured cc_locale', () => {
+            renderCommerceClient({cc_locale: ' pt_BR '})
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({locale: 'pt-BR'})
+            )
+        })
+
+        test('forwards configured cc_ translation catalogs', () => {
+            const translations = {header: {title: 'Shop with us'}}
+            const translationOverrides = {input: {placeholder: 'Ask a question'}}
+
+            renderCommerceClient({
+                cc_translations: translations,
+                cc_translationOverrides: translationOverrides
+            })
+
+            expect(mockedUseCommerceClientMessaging).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({translations, translationOverrides})
             )
         })
 
@@ -2199,6 +2379,26 @@ describe('ShopperAgent Component', () => {
                 window.localStorage.removeItem('cim_af_conv_other-org_Other_Service')
                 delete window.CimulateMessaging
             })
+
+            test.each(['agent', 'direct'])(
+                'passes the current shopper ID to a new conversation in %s cart mode',
+                async (cartTransport) => {
+                    renderCommerceClient({cc_cartTransport: cartTransport})
+                    seedAuthLinkStorage()
+                    const setHiddenPrechatFields = jest.fn()
+                    await act(async () => {
+                        window.dispatchEvent(
+                            new CustomEvent('onCimulateWidgetReady', {
+                                cancelable: true,
+                                detail: {setHiddenPrechatFields}
+                            })
+                        )
+                    })
+
+                    expect(setHiddenPrechatFields).toHaveBeenCalledWith({UsId: 'test-usid'})
+                    await waitFor(() => expect(mockCallTokenBridge).toHaveBeenCalled())
+                }
+            )
 
             test('links a resumed conversation when the widget persisted JWT and conversationId only to localStorage', async () => {
                 // Widget 1.34.0+ writes cim_af_conv_* and cim_af_ct_* only to

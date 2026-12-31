@@ -28,7 +28,7 @@ The PWA Kit is a storefront technology for headless commerce using Salesforce Co
 
 ### Requirements
 
--   Node 18, 20, 22, or 24
+-   Node 18, 20, 22, 24, or 26
 -   npm 9 or later
 
 ### Create Your First Project

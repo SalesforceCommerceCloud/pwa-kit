@@ -2649,7 +2649,12 @@ describe('redactUrlForLogging', () => {
         ['/login?email', '/login?email=[REDACTED]'],
         ['/login?login%5Fid=jane%40example.com', '/login?login%5Fid=[REDACTED]'],
         ['/login?Token=abc&EMAIL=jane%40example.com', '/login?Token=[REDACTED]&EMAIL=[REDACTED]'],
-        ['/login?tokenish=1', '/login?tokenish=1']
+        ['/login?tokenish=1', '/login?tokenish=1'],
+        [
+            '/product/123?previewContext=eyJhbGciOiJIUzI1NiJ9.eyJleHAiOjE3NjE5NDI0MDB9.MOCK&page=2',
+            '/product/123?previewContext=[REDACTED]&page=2'
+        ],
+        ['/page?PreviewContext=eyJ&other=keep', '/page?PreviewContext=[REDACTED]&other=keep']
     ])('%s -> %s', (url, expected) => {
         expect(redactUrlForLogging(url)).toBe(expected)
     })

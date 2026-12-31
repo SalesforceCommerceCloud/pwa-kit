@@ -41,6 +41,11 @@ module.exports = {
             // https://cdn.search.cimulate.ai/copilot-widget/<version>/messaging.umd.js.
             // Only used when provider === 'commerce-client'.
             cc_cdnVersion: '',
+            // Opt-in direct basket controls require Commerce Client 1.58.1 or newer.
+            // Typed chat continues through the agent in either mode.
+            cc_cartTransport: 'agent',
+            // Optional merchant-owned embeddable cart; Cart override takes precedence.
+            cc_storefrontCartPageUrl: '',
             // Optional explicit bundle URL. Overrides cc_cdnVersion when set; use for local
             // dev (http://localhost:...) or an SFCC self-hosted bundle.
             commerceClientScriptSourceUrl: '',
@@ -90,6 +95,20 @@ module.exports = {
             // CHANGELOG entry for details. Forwarded as
             // `messagingConfig.enableImageUpload`. Defaults to 'false'.
             cc_enableImageUpload: 'false',
+            // When 'true', shoppers can rate the newest Agentforce reply with a
+            // thumbs up or down and a quick reason. Requires a Commerce Client
+            // bundle that supports feedback (cc_cdnVersion >= 1.67.0); older
+            // bundles ignore it. Ratings go to the same SCRT2 host as the chat,
+            // so the CSP needs no change. Forwarded as
+            // `messagingConfig.enableFeedback`. Defaults to 'false'.
+            cc_enableFeedback: 'false',
+            // Opt in to PDP and results-page context on shopper turns. Requires messaging.umd.js >= 1.53.0
+            // for the commerce_agent_context envelope, context chips, and local dividers.
+            // Uses public pageContext.set/clear, including seeding before widget mount,
+            // and enables the shopper-agent handoff to prime product context.
+            // Product rows and category-only context require a messaging bundle with SRP-8 support.
+            // Forwarded as messagingConfig.enablePageContext; the widget defaults to false.
+            cc_enablePageContext: 'false',
             // Optional URL to customer's component override script. Must use HTTPS;
             // a non-HTTPS or malformed URL is dropped and the widget keeps its defaults.
             // The script defines Web Components that replace default product cards, carousels,
@@ -103,9 +122,13 @@ module.exports = {
             // Optional: pass `cc_searchConfig` (object) via COMMERCE_AGENT_SETTINGS
             // to customize the widget search input. Forwarded to the widget as
             // `searchConfig`: { placeholder, buttonLabel, buttonType, buttonIconUrl }.
-            // Optional: pass `cc_theme` (object) via COMMERCE_AGENT_SETTINGS to override
-            // the widget theme (primaryColor, secondaryColor, backgroundColor, fontColor,
-            // borderColor, fontFamily).
+            // Theme recipe for the Commerce Client widget. The SDK resolves preset
+            // defaults, trait overrides (density, shape, elevation), and token
+            // overrides internally. Flat legacy fields (primaryColor, etc.) are
+            // still accepted for backward compatibility. Pass via
+            // COMMERCE_AGENT_SETTINGS to override; e.g.
+            //   { "preset": "commerce", "density": "comfortable", "shape": "round", "elevation": "raised" }
+            // cc_theme: { preset: 'legacy', density: 'compact', shape: 'sharp', elevation: 'flat' },
             // Optional: pass `cc_routingAttributes` (object) via COMMERCE_AGENT_SETTINGS to
             // forward Agentforce routing attributes to the widget as `routingAttributes`.
             // Always augmented with `clientVersion` (from `cc_cdnVersion`) and
@@ -133,11 +156,19 @@ module.exports = {
             // COMMERCE_AGENT_SETTINGS, forwarded as the boolean `showProductDescription`.
             // Optional: pass `cc_showProductCaptions` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
             // forwarded as the boolean `messagingConfig.showProductCaptions`.
+            // Optional: pass `cc_enableOrderTracking` ('true' | 'false') via COMMERCE_AGENT_SETTINGS,
+            // forwarded as the boolean `messagingConfig.enableOrderTracking`. The guest order
+            // lookup also needs `cc_capabilitiesVersion` >= '66', or SCRT2 drops the email and ZIP.
             // Optional: pass `cc_promptsConfig` (object) via COMMERCE_AGENT_SETTINGS to configure the
             // prompts extension. Forwarded as `promptsConfig`; requires `isOpen`, `isInline`, and
             // `elementId` to mount, plus optional fields like `staticQuestions` and `promptsDisplay`.
-            // None of the above set a storefront default — the widget applies its own defaults when
-            // a value is omitted.
+            // Optional: pass `cc_locale` (BCP-47 string) to override the active storefront locale
+            // forwarded to the widget. POSIX identifiers such as `fr_FR` are normalized to `fr-FR`.
+            // Optional: pass `cc_translations` (object) to supply a widget translation catalog. When
+            // present, the widget skips its locale CDN fetch. Use `cc_translationOverrides` (object)
+            // for merchant-specific strings layered over the active catalog instead.
+            // Apart from cc_locale falling back to the active storefront locale, the optional
+            // settings above apply no storefront default — the widget uses its own when omitted.
         },
         url: {
             site: 'path',
@@ -177,6 +208,12 @@ module.exports = {
         },
         sites,
         commerceAPI: {
+            // Opt matching browser request classes into the Googlebot token-cache workaround.
+            // Classify requests via setRequestClass() in app/request-processor.js.
+            tokenCacheBusting: {
+                enabled: false,
+                requestClass: 'bot'
+            },
             proxyPath: `/mobify/proxy/api`,
             parameters: {
                 clientId: 'c9c45bfd-0ed3-4aa2-9971-40f88962b836',
@@ -231,26 +268,23 @@ module.exports = {
                 max: 5
             }
         },
-        multishipEnabled: true,
-        // Salesforce Payments configuration
-        // Set enabled to true to enable Salesforce Payments (requires the Salesforce Payments feature toggle to be enabled on the Commerce Cloud instance).
-        // Set enabled to false to disable Salesforce Payments on the storefront (the Commerce Cloud feature toggle is unaffected).
-        // Set the sdkUrl and metadataUrl values to point to your Commerce Cloud instance host by replacing the [bm_or_vanity_host] placeholder with your Business Manager or vanity URL host name.
-        //   sdkUrl:       'https://[bm_or_vanity_host]/on/demandware.static/Sites-Site/-/-/internal/jscript/sfp/v3/sfp.js'
-        //   metadataUrl:  'https://[bm_or_vanity_host]/on/demandware.static/Sites-Site/-/-/internal/metadata/v1.json'
-        sfPayments: {
-            enabled: false,
-            sdkUrl: '',
-            metadataUrl: ''
+        sharePreview: {
+            enabled: true
         },
-        embeddedAgent: parseSettings(process.env.EMBEDDED_AGENT_COMMERCE_SETTINGS) || {
+        multishipEnabled: true,
+        embeddedAgent: {
             enabled: false,
+            cc_embeddedWidgetCdnVersion: '0.1.0',
+            embeddedWidgetSourceUrl: '',
             scrt2Url: '',
             orgId: '',
             esDeveloperName: '',
             placeholder: '',
             persistSession: true,
-            enableLogging: false
+            enableLogging: false,
+            preWarm: true,
+            mode: 'inline',
+            ...(parseSettings(process.env.EMBEDDED_AGENT_COMMERCE_SETTINGS) || {})
         },
         googleCloudAPI: {
             apiKey: process.env.GOOGLE_CLOUD_API_KEY
@@ -270,7 +304,6 @@ module.exports = {
     ssrParameters: {
         ssrFunctionNodeVersion: '24.x',
         // Store the session cookies as HttpOnly for enhanced security.
-        // WIP: Do not enable. This feature is in-progress.
         enableHttpOnlySessionCookies: false,
         proxyConfigs: [
             {

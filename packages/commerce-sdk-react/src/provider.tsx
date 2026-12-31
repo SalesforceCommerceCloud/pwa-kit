@@ -21,7 +21,6 @@ import {
     ShopperGiftCertificates,
     ShopperLogin,
     ShopperOrders,
-    ShopperPayments,
     ShopperProducts,
     ShopperPromotions,
     ShopperSearch,
@@ -63,6 +62,8 @@ export interface CommerceApiProviderProps extends ApiClientConfigParams {
     pageDesignerParams?: PageDesignerParams
     /** When true, proxy returns tokens in HttpOnly cookies. */
     enableHttpOnlySessionCookies?: boolean
+    /** Opt in to the Googlebot token-response cache workaround. Defaults to false. */
+    enableNoncedTokenRequests?: boolean
 }
 
 /**
@@ -164,7 +165,8 @@ const CommerceApiProvider = (props: CommerceApiProviderProps): ReactElement => {
         hybridAuthEnabled = false,
         cookieDomain,
         pageDesignerParams = {},
-        enableHttpOnlySessionCookies = false
+        enableHttpOnlySessionCookies = false,
+        enableNoncedTokenRequests = false
     } = props
 
     // Set the logger based on provided configuration, or default to the console object if no logger is provided
@@ -216,7 +218,8 @@ const CommerceApiProvider = (props: CommerceApiProviderProps): ReactElement => {
             refreshTokenGuestCookieTTL,
             hybridAuthEnabled,
             cookieDomain,
-            enableHttpOnlySessionCookies
+            enableHttpOnlySessionCookies,
+            enableNoncedTokenRequests
         })
     }, [
         clientId,
@@ -241,7 +244,8 @@ const CommerceApiProvider = (props: CommerceApiProviderProps): ReactElement => {
         apiClients,
         hybridAuthEnabled,
         cookieDomain,
-        enableHttpOnlySessionCookies
+        enableHttpOnlySessionCookies,
+        enableNoncedTokenRequests
     ])
 
     const dwsid = auth.get(DWSID_COOKIE_NAME)
@@ -329,7 +333,6 @@ const CommerceApiProvider = (props: CommerceApiProviderProps): ReactElement => {
                 proxy: shopperLoginProxy
             }),
             shopperOrders: new ShopperOrders(config),
-            shopperPayments: new ShopperPayments(config),
             shopperProducts: new ShopperProducts(config),
             shopperPromotions: new ShopperPromotions(config),
             shopperSearch: new ShopperSearch(config),
@@ -386,7 +389,8 @@ const CommerceApiProvider = (props: CommerceApiProviderProps): ReactElement => {
                 refreshTokenRegisteredCookieTTL,
                 refreshTokenGuestCookieTTL,
                 pageDesignerParams,
-                enableHttpOnlySessionCookies
+                enableHttpOnlySessionCookies,
+                enableNoncedTokenRequests
             }}
         >
             <CommerceApiContext.Provider value={updatedClients}>

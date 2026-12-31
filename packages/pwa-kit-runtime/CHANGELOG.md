@@ -1,5 +1,10 @@
-## v3.22.0 (Nov 10, 2026)
-- The SLAS private client proxy now sends the `x-slas-client-auth` header (raw base64 private client credentials) on `/oauth2/login` and `/oauth2/authorize`, so private clients work with SLAS strict client auth. `/oauth2/authorize` (GET) is added to the default `SLAS_PRIVATE_PROXY_ALLOWLIST`, so apps on the default allow-list now send the private client credentials upstream on `/oauth2/login` and can reach `/oauth2/authorize` through the proxy. `SlasProxyAuthType.SLAS_CLIENT_AUTH` is added for custom allow-lists. `/oauth2/trusted-agent/token` continues to use `_sfdc_client_auth`. [#4074](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4074)
+## v3.22.0-dev (Oct 09, 2026)
+- [Feature] Add preview cookie lifecycle helpers (`serializePreviewCookie`, `serializeClearPreviewCookie`, `isPreviewActive`, `getJwtExpiry`) and export `SHARE_PREVIEW_COOKIE_NAME` from `share-preview`. Cookie `Max-Age` is derived from the JWT `exp` claim; clearing sets `Max-Age=0`. [#4169](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4169)
+- [Feature] Add `createSharePreviewMiddleware` Express guard middleware for share-preview links. Strips empty/invalid `previewContext` tokens via redirect with `Cache-Control: no-store`; valid tokens pass through to the React layer for client-side processing.
+- [Security] Add `previewContext` to `REDACTED_LOG_QUERY_PARAMS` so share-preview JWTs are masked in request logs.
+- Add Node 26 support.
+- The startup Node version check now warns for Node versions Managed Runtime does not support (22 and 24) instead of using the package `engines` range.
+- The SLAS private client proxy now sends the `x-slas-client-auth` header (raw base64 private client credentials) on `/oauth2/login` and `/oauth2/authorize`, so private clients work with SLAS strict client auth. `/oauth2/authorize` (GET) is added to the default `SLAS_PRIVATE_PROXY_ALLOWLIST`, and `SlasProxyAuthType.SLAS_CLIENT_AUTH` is added for custom allow-lists. `/oauth2/trusted-agent/token` continues to use `_sfdc_client_auth`.
 - Request logs now mask the `token`, `login_id`, and `email` query parameter values, matched case-insensitively (for example in passwordless and reset password links) so shopper emails and one-time tokens are not written to logs. [#4092](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/4092)
 ## v3.21.0 (Oct 08, 2026)
 - Version alignment release; no functional changes to `pwa-kit-runtime` since v3.20.0.
