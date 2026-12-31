@@ -1,3 +1,9 @@
+## 0.5.2 (Dec 31, 2026)
+- Fixed command injection in local custom API discovery by removing shell-based file searches.
+- Discontinued PWA Kit MCP. Use [B2C DX MCP](https://salesforcecommercecloud.github.io/b2c-developer-tooling/mcp/) instead.
+- Added deprecation notices to the README, package metadata, and server startup.
+- Added Node 26 support.
+
 ## 0.5.0 (Jul 13, 2026)
 - Add Node 24 support. Drop Node 16 support [#3652](https://github.com/SalesforceCommerceCloud/pwa-kit/pull/3652)
 - Retired the pwakit_create_component tool [#3437](https://github.com/SalesforceCommerceCloud/pwa-kit/issues/3437)
